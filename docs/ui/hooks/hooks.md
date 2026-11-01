@@ -47,6 +47,7 @@ A form cannot be mutated while open, so a state change never repaints what the p
 
 ## Next steps
 
+- [Lint components and hooks](../guides/linting.md) — check hook ordering, dependencies and render behavior
 - [State](../guides/state.md) — the model behind all of these
 - [Components](../components/components.md) — what the hooks drive
 - [API](../api/api.md) — `render()`, contexts and the compiled-screen registry

@@ -69,7 +69,7 @@ A nonempty `settings` object is the first JSON-encoded argument. A step's `argum
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `script` | `string` | — | Node entry relative to `filterDir` |
+| `script` | `string` | â€” | Node entry relative to `filterDir` |
 | `folders` | `{ BP?: string; RP?: string }` | Infer one unambiguous set | Conventional folders mapped to pack IDs |
 | `dataPath` | `string` | `./data` or empty input | Authored data source |
 | `persistData` | `boolean` | `false` | Save this source's working data after successful publication |
@@ -86,6 +86,6 @@ Filters that read Regolith configuration, assume authored `packs/BP` paths, laun
 
 ## Next steps
 
-- [Plugins](./plugins.md) — write an extension with pack-aware services
-- [Projects and packs](./projects.md) — configure arbitrary pack layouts
-- [Configuration](./configuration.md) — define profiles and exports
+- [Plugins](./plugins.md) â€” write an extension with pack-aware services
+- [Projects and packs](./projects.md) â€” configure arbitrary pack layouts
+- [Configuration](./configuration.md) â€” define profiles and exports

@@ -28,7 +28,7 @@ Localization is built in rather than bolted on: `<Text>` takes literal and local
 
 <Install pkg="@bedrock-core/ui" />
 
-A world also needs the render pack, which must come from the same release as the library. [Installation](./installation.md) covers both, and the [CLI](/docs/cli) scaffolds them wired together.
+A world also needs compatible shared assets. Minor releases supply a new pack; unchanged library patches reuse the existing one. [Installation](./installation.md) covers both, and the [CLI](/docs/cli) scaffolds them wired together.
 
 ## Your first screen
 
@@ -91,6 +91,7 @@ If you are new to React, [react.dev/learn](https://react.dev/learn) is the place
 
 ## Next steps
 
+- [Lint components and hooks](./guides/linting.md) — check addon sources with the UI package's ESLint preset
 - [Installation](./installation.md) — the package, the render pack and the `tsconfig.json` entries
 - [Hosts](./guides/hosts.md) — the three screens and what each can carry
 - [Components](./components/components.md) — every built-in component

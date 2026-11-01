@@ -104,6 +104,6 @@ The [plugin API](../api/BuildPlugin.md) and [build context](../api/BuildContext.
 
 ## Next steps
 
-- [Configuration](./configuration.md) — profile settings and export rules
-- [Built-in processing](./stages.md) — choose a producer's position
-- [Node scripts](./node-scripts.md) — reuse an existing Node filter
+- [Configuration](./configuration.md) â€” profile settings and export rules
+- [Built-in processing](./stages.md) â€” choose a producer's position
+- [Node scripts](./node-scripts.md) â€” reuse an existing Node filter

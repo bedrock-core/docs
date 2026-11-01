@@ -25,12 +25,14 @@ The [CLI](/docs/cli) scaffolds an addon with `@bedrock-core/ui` configured, Type
 
 <Install pkg="@bedrock-core/ui" />
 
-Everything an addon writes comes from the one entry point. Two subpaths carry the parts a screen file does not need:
+Components and hooks come from the main entry point. Subpaths expose navigation, container setup and development tools:
 
 | Import | What it is |
 | --- | --- |
-| `@bedrock-core/ui` | components, hooks, `render()`, navigation |
+| `@bedrock-core/ui` | components, hooks and `render()` |
+| `@bedrock-core/ui/navigation` | navigation factories, links and navigation hooks |
 | `@bedrock-core/ui/container` | `createContainerScreen()`, for serving a [container screen](./guides/container-screens.md) |
+| `@bedrock-core/ui/eslint` | Core hook and component lint rules for `eslint.config.mjs` |
 | `@bedrock-core/ui-runtime/compile` | the build half the [compiler](./compiler/index.md) reads; no addon reaches for it |
 
 ### 2. The builder
@@ -55,7 +57,7 @@ Builder automatically loads the generated screen registrations from the built sc
 
 ### 3. The render pack
 
-The shared resource pack supplies the textures used by compiled screens. Use the asset pack supplied with the library release. Download it from the [releases page](https://github.com/bedrock-core/ui/releases) and add it as a dependency in your behavior pack's `manifest.json`:
+The shared resource pack supplies the textures used by compiled screens. Download the compatible asset from the [releases page](https://github.com/bedrock-core/ui/releases) and add its manifest version as a dependency in your behavior pack. Unchanged library patches reuse the existing asset from the same major/minor release line:
 
 ```json title="packs/BP/manifest.json"
 {
@@ -77,7 +79,11 @@ pack.mcaddon
 └── core-ui-vx.y.z.mcpack   (render pack from releases)
 ```
 
-[Shared resource pack](./guides/render-pack.md#install-the-assets) explains how pack versions track UI releases.
+[Shared resource pack](./guides/render-pack.md#install-the-assets) explains asset selection, versioning and patch reuse.
+
+## Lint components and hooks
+
+The full CLI starter configures the Core hook lint preset. For a manual project, install the tooling and add `coreHooks.configs.recommended` from `@bedrock-core/ui/eslint` to the flat configuration. [Lint components and hooks](./guides/linting.md) provides the complete setup, rule coverage and Core-specific contracts.
 
 ## TypeScript configuration
 

@@ -51,7 +51,13 @@ pnpm watch`}
 
 `build` exports the completed packs to `build/`. `watch` rebuilds into Minecraft's development folders after changes. Edit the `default` profile's export paths for your installation; the generated defaults use Windows Minecraft development folders.
 
-The full starter downloads the shared UI resource pack matching its pinned UI version. Import that `.mcpack` into the world for client testing. If the download fails, the CLI prints the exact release link and preserves the project.
+The full starter downloads the shared UI resource pack selected by its behavior manifest. Import that `.mcpack` into the world for client testing. If the download fails, the CLI prints the selected asset's exact release link and preserves the project.
+
+## Lint sources
+
+<PackageCommands npm="npm run lint" yarn="yarn lint" pnpm="pnpm lint" />
+
+The full starter adds the Core hook preset exported by `@bedrock-core/ui/eslint` to `eslint.config.mjs`. [Lint components and hooks](/docs/ui/guides/linting) covers its checks and configuration. Script and resource starters use the same file with the shared checks and no UI tooling.
 
 ## Test and optimize
 
