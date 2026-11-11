@@ -14,7 +14,7 @@ import { createEngineDb } from '@bedrock-core/db/minecraft';
 import type { Db, Collection, CollectionOptions, Document, IndexedDocument, Where } from '@bedrock-core/db';
 ```
 
-From an addon, [`core.db`](/docs/server/api/db) is the `Db`.
+Create the `Db` with `createEngineDb(namespace)` from `@bedrock-core/db/minecraft`.
 
 ## `db.collection`
 
@@ -94,7 +94,7 @@ const doc = elevators.at('block', 'overworld:10,64,-3:papi:elevator');
 | `get` | `() => T \| undefined` | The document with its defaults filled, `undefined` when there is none or the target cannot be reached |
 | `set` | `(doc: T) => void` | Store `doc` as it is, after the schema's `normalize` |
 | `patch` | `(changes: DeepPartial<T>) => void` | Merge into the stored document, deep |
-| `delete` | `() => void` | Remove the document; never throws |
+| `delete` | `() => void` | Remove the document while its database is active |
 | `subscribe` | `(listener: (doc: T \| undefined, prev: T \| undefined) => void) => Unsubscribe` | Local change events for this document |
 
 An `IndexedDocument` — what `all()` and `at()` yield — adds `kind: TargetKind` and `identity: string`.
@@ -123,13 +123,28 @@ settings.for(world).subscribe(doc => shared.event.set(doc?.event ?? defaults.eve
 
 | Member | Signature | Description |
 |---|---|---|
+| `stop` | `() => void` | Flush pending writes and release owned resources |
 | `collection` | see above | Declare a collection |
 | `find` | `(name: string) => Collection<object, unknown> \| undefined` | A collection by name, untyped |
 | `flush` | `(target?: unknown) => void` | Write every coalesced document now, or one target's |
 | `blockRemoved` | `(dimensionId, location, typeId) => void` | Tell every collection a block is gone; what `blockCleanup` calls |
 | `resolver` | `Resolver` | The [host resolver](./resolver.md) |
 
-`createEngineDb(namespace, log?)` from `@bedrock-core/db/minecraft` builds one over the world, with the engine's classifier and locator and the lifecycle hooks for `entityLoad` and `playerLeave` wired only when a coalescing collection exists. The `namespace` prefixes every property key, so two packs never meet.
+`createEngineDb(namespace, log?)` from `@bedrock-core/db/minecraft` builds one over the world, with the engine's classifier and locator and the lifecycle hooks for `entityLoad`, `playerSpawn` and `playerLeave` wired only when a coalescing collection exists. The `namespace` prefixes every property key, so two packs never meet.
+
+## Lifetime
+
+Databases created with `createDb` or `createEngineDb` must be stopped by their owner. A [Runtime declaration](/docs/server/guides/persistence) can own this cleanup.
+
+```ts
+db.stop();
+```
+
+Stopping flushes pending documents and index writes, detaches engine hooks, cancels queued work and releases document subscriptions. Every resource is attempted even if cleanup fails; failures are reported together as an `AggregateError`. Repeated calls are safe. Collection and document operations throw after the database stops. Block-removal notifications become inactive so registered block components can finish their engine lifetime safely.
+
+Entity reloads and player spawns restore parked writes when their target is ready. The player-spawn hook handles initial joins and respawns.
+
+Custom `Lifecycle` adapters return an unsubscribe function from both `schedule(callback)` and `attach(hooks)`. The database owns those release functions.
 
 ## Notes
 

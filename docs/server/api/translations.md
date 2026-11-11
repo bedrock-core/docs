@@ -1,134 +1,115 @@
 ---
 sidebar_position: 9
-description: "core.translations announces each addon's i18n bundle across the world, so one addon can resolve, measure and render another addon's strings server-side."
+description: "Publish addon translation bundles and install cross-addon lookup and resolvers."
 ---
 
-# core.translations
+# translations
 
-`core.translations` announces each addon's **i18n bundle** across the world, so one addon can resolve, measure and render another addon's strings server-side.
+Install translation lookup with `registerTranslations()` and use the accessor returned by `core.register()`.
 
-A registry or config UI has to draw labels it did not author: `packName`, `creatorName` and `description` are translation keys living in *someone else's* resource pack. Without a published bundle the rendering realm can neither resolve them nor measure their width for layout.
-
-It is an [`Announcement<I18nBundle>`](./announcement.md) — `provide`, `own`, `of`, `namespaces`, `subscribe` over the bundle — with resolvers on top.
+The standalone [`i18n` package](/docs/i18n) provides your addon's typed translation verbs and locale resolution independently of Runtime integration. Install this reader to resolve strings from other addons.
 
 ## Import
 
 ```ts
 import { core } from '@bedrock-core/server';
-import type { I18nBundle, TranslationResolver } from '@bedrock-core/server';
+import { registerTranslations, translations } from '@bedrock-core/server-runtime/i18n';
+import type { Translations } from '@bedrock-core/server-runtime/i18n';
 ```
 
-`I18nBundle` and `TranslationResolver` are re-exported from `@bedrock-core/i18n`, which the runtime depends on.
+## Signature
+
+```ts
+translations(runtime: Runtime): Translations
+```
+
+## Parameters
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `runtime` | `Runtime` | — | Registered runtime with `registerTranslations()` installed |
+
+## Returns
+
+The installed `Translations` registry. Calling `translations(runtime)` without installing `registerTranslations()` throws.
 
 ## Usage
 
 ```ts
-import bundle from '@bedrock-core/generated/i18n';
+import manifest from '../manifest.json';
+import '../i18n';
 
-core.translations.provide(bundle);                    // replace what register() published, or publish another
+const addon = core.register({
+  manifest,
+  translations: registerTranslations(),
+});
 
-core.translations.of('drav0011_shop');                // another addon's bundle
-core.translations.i18n('drav0011_shop');              // verbs over it: t(), key(), raw(), resolve()
-core.translations.forPlayer(player);                  // chained resolver for that player's locale
-core.translations.forLocale('en_US');                 // chained resolver for one locale
-core.translations.subscribe((namespace) => { ... });   // an addon re-published
+const language = addon.translations;
+const resolve = language.forLocale('en_US');
 ```
 
-## What travels
+Import your shared i18n instance during startup so its default bundle is available for automatic publication.
 
-The bundle itself — the module the [i18n stage](/docs/builder/guides/stages#translations) generates (`@bedrock-core/generated/i18n`), or `createResourceBundle`'s runtime equivalent. Templates stay in `{{var}}` form with their recorded argument order.
-
-```
-<your namespace>  ->  core-i18n/bundle  ->  I18nBundle
-```
-
-A payload that fails structural validation reads as no bundle rather than replacing a good one.
-
-## API
-
-### `provide`
+Use `addon.translations` directly after registration. In another module, `translations(core)` retrieves that same installed reader:
 
 ```ts
-core.translations.provide(bundle: I18nBundle): void
+const language = translations(core);
 ```
 
-Publish this addon's bundle. `register()` does this for you on the first tick, with the bundle your default `createI18n` instance was created with, so an addon that draws nothing still has its display keys resolved everywhere. Call it directly to publish a different bundle or to replace it at runtime.
+Installation opens the reader; lookups read its current snapshot. Initial remote reads can return `undefined` until snapshots arrive. Subscribe to `bundles` when dependent state needs to follow availability or updates.
 
-### `of`
+## Publishing
+
+Runtime checks the default i18n instance on the first scheduled tick after registration and publishes its bundle if available. This happens independently of reader installation. An explicit publication made before that check takes precedence.
+
+An addon sharing only its default bundle can register with `core.register({ manifest })`. For an explicit publication or replacement, use the publisher entry:
 
 ```ts
-core.translations.of(addonId: string): I18nBundle | undefined
+import { core } from '@bedrock-core/server';
+import { publishTranslations } from '@bedrock-core/server-runtime/i18n/publish';
+import manifest from '../manifest.json';
+import { i18n } from '../i18n';
+
+core.register({ manifest });
+publishTranslations(core, i18n.bundle);
 ```
 
-The bundle an addon announced, from the local mirror. `own()` is the same read for this addon.
+For an installed reader, `language.provide(bundle)` performs the same local publication update; `language.own()` reads that publication. Publish replacements explicitly with `provide` or `publishTranslations` after the initial automatic check.
 
-### `i18n`
+## Bundles
+
+Each record is an `I18nBundle` keyed by the publishing addon's namespace. Publications and replacements are broadcast through `core:translations`; only installed readers retain foreign translation bundles. A reader requests initial snapshots from compatible providers and validates received snapshots before exposing their records. Template strings retain their placeholders and recorded argument order.
 
 ```ts
-core.translations.i18n(addonId: string): I18n<unknown> | undefined
+language.bundles: ReadonlyObservable<Readonly<Record<string, I18nBundle>>>
 ```
 
-The verbs over one addon's strings — `t()`, `key()`, `raw()`, `resolve()`, `forPlayer()` — exactly what `createI18n` gives that addon locally, minus its compile-time resource types: those never travel, so paths are plain strings here. `undefined` until that addon publishes. Cached per addon; rebuilt when any addon re-publishes.
+`get()` returns the current available bundles. Subscriptions receive `(next, previous)` and do not replay the current value. Snapshots and broadcast updates arrive asynchronously. Withdrawal and provider departure remove the corresponding live data.
+
+Removing the reader releases its retained foreign bundles while the local publication continues. Runtime shutdown stops the reader and withdraws its local publication.
+
+## Resolvers
 
 ```ts
-const shop = core.translations.i18n('drav0011_shop');
-
-shop?.t('shop.title');
+language.of(addonId: string): I18nBundle | undefined
+language.i18n(addonId: string): I18n<unknown> | undefined
+language.forLocale(locale: string): TranslationResolver
+language.forPlayer(player: Player, defaultLocale = 'en_US'): TranslationResolver
 ```
 
-### `forLocale`
+`i18n` returns verbs over the current bundle. Observe `bundles` and obtain a fresh view after replacement. Locale resolvers retain their identity and read the current bundle chain on each call.
+
+A `TranslationResolver` is `(key: string) => string | undefined`. Pass a complete language key; an unavailable key returns `undefined`.
 
 ```ts
-core.translations.forLocale(locale: string): TranslationResolver
+import type { Player } from '@minecraft/server';
+
+function shopTitle(player: Player): string {
+  const resolve = language.forPlayer(player);
+  return resolve('studio_shop.shop.title') ?? 'Shop';
+}
 ```
 
-One resolver over **every** published bundle, for a single locale.
+Player resolution uses the persisted locale override, client locale, sibling language region, default locale and available bundle locales. An invalid player handle uses the default locale.
 
-```ts
-type TranslationResolver = (key: string) => string | undefined;
-```
-
-```ts
-const resolve = core.translations.forLocale('en_US');
-
-resolve('drav0011_shop.pack.name');   // string | undefined
-```
-
-:::caution It returns a resolver function, not a map
-`forLocale` and `forPlayer` return a `TranslationResolver` — a lazy lookup function. There is no merged flat map to iterate; nothing is materialized. Call the resolver with a real `.lang` key.
-:::
-
-Collisions resolve the way Bedrock's own world-level `.lang` merge does: **later registrations win**, so the chain probes namespaces in reverse. Resolvers are cached per locale and rebuilt whenever any addon re-publishes.
-
-### `forPlayer`
-
-```ts
-core.translations.forPlayer(player: Player, defaultLocale = 'en_US'): TranslationResolver
-```
-
-The chained resolver for one player, picked through the same chain the i18n engine uses:
-
-1. a persisted per-player override (the `LOCALE_PROPERTY` dynamic property),
-2. the player's client locale,
-3. a sibling region of that language,
-4. `defaultLocale`,
-5. anything published.
-
-```ts
-const resolve = core.translations.forPlayer(player);
-const label = resolve(addon.packName) ?? addon.packName;
-```
-
-A key nothing resolves comes back `undefined` — fall back to rendering the literal key, which is what Bedrock does anyway. A player whose handle has been invalidated gets the `defaultLocale` resolver.
-
-### `subscribe`
-
-```ts
-core.translations.subscribe(listener: (namespace: string) => void): Unsubscribe
-```
-
-Fires with the namespace whenever any addon's bundle changes. Re-read through `i18n()` / `forLocale()` / `forPlayer()`, which return freshly rebuilt views.
-
-## Display fields are keys
-
-`packName`, `creatorName` and `description` are i18n keys — see [display fields](./runtime.md#display-fields-are-translation-keys) for the `register()` call. Publishing the bundle alongside them is what lets a *different* addon's UI render your `packName` in the player's language: the client resolves a key on its own when the string is sent as a `RawMessage`, but a host realm laying out a screen has to resolve and **measure** it server-side.
+The library owns locale fallback and bundle selection. Registry transport supplies current compatible data; it does not change native manifest fields or resource-pack language keys.

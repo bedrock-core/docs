@@ -25,7 +25,8 @@ bc-bds where                                     show which build will be used, 
 | `--origin "<x> <y> <z>"` | Where test plots are placed. Default `8 -60 8` |
 | `--idle <seconds>` | End the run once the server has been quiet this long with every test accounted for. Default `45` |
 | `--timeout <seconds>` | Wall-clock limit for the whole run. Default `900` |
-| `--port <n>` | Server port. Default `19140` |
+| `--instance <name>` | Executable instance name. Uses the configured default, otherwise the selected build version |
+| `--port <n>` | Server port. Uses the configured instance's assignment, otherwise `19140` |
 | `--fresh` | Recreate the server tree and world from scratch |
 | `--keep-alive` | After the results, keep the server running so you can join it. See [Looking at the plots](#looking-at-the-plots) |
 | `--offline` | Never download. Fail if the server is not already cached |
@@ -75,28 +76,45 @@ The selected set must include a behavior pack that registers the GameTests. A re
 ## `optimize` options
 
 ```text
-bc-bds optimize --packs <dir> --out <dir> [--unpack]
+bc-bds optimize --packs <dir> --out <dir> [--mode <format> | --unpack]
 ```
 
-Runs the server's own pack optimizer over built packs. It minifies their JSON, packs each folder into a `.brarchive` under `__brarchive/`, and stamps `pack_optimization_version` into the manifest so the engine knows to read from there. The server converts and exits; it never serves. Pack optimization requires the [Windows BDS build](https://learn.microsoft.com/en-us/minecraft/creator/documents/bedrockserver/pack-optimization?view=minecraft-bedrock-stable#command-line-usage).
+Runs the server's own pack optimizer over built packs. The converter writes the selected format and exits without serving. [Preview 26.70.23](https://www.minecraft.net/en-us/article/minecraft-preview-26-70-23) introduces `brpak`, `brarchive` and `unpacked` output modes and supports converting already-packed inputs. Earlier builds use the [legacy optimizer configuration](https://learn.microsoft.com/en-us/minecraft/creator/documents/bedrockserver/pack-optimization?view=minecraft-bedrock-stable#command-line-usage).
 
-`--packs` is a directory whose immediate subdirectories are built packs, each with its own manifest. Pack folder names are arbitrary, and a collection can contain resource packs, behavior packs or both. Pass the collection directory rather than an individual pack to this command.
+`--packs` is a directory whose immediate subdirectories are built packs, each with a loose `manifest.json` or a `.brpak` archive containing its manifest. Pack folder names are arbitrary, and a collection can contain resource packs, behavior packs or both. Pass the collection directory rather than an individual pack to this command.
 
 | Option | Effect |
 | --- | --- |
-| `--packs <dir>` | Directory holding one subfolder per pack. Required |
+| `--packs <dir>` | Directory holding one subfolder per loose or packed pack. Required |
 | `--out <dir>` | Where the converted packs are written. Has to sit outside `--packs`, which is read as a directory of packs. Required |
-| `--unpack` | The other direction: expand a converted tree back into loose files |
+| `--mode <format>` | `brpak`, `brarchive` or `unpacked`. Omit it to use the selected server's default |
+| `--unpack` | Alias for `--mode unpacked`; selects the legacy unpack option on older builds |
 | `--verbose` | Echo the converter's own per-file lines |
 | `--offline` | Never download. Fail if the server is not already cached |
 
-The build the conversion runs on decides the archive format it writes, so pin one in `bds-runner.json` rather than taking `latest`. See [Choosing the server build](./config.md#choosing-the-server-build).
+The selected build controls available formats and content upgrades. Pin it in `bds-runner.json` rather than taking `latest`. With `BC_BDS_PATH`, supply an exact `--bds-version` when selecting a mode so the runner can choose the correct configuration. See [Choosing the server build](./config.md#choosing-the-server-build).
+
+```text
+bc-bds optimize --packs ./build --out ./optimized --mode brpak --bds-version 1.26.70.23 --bds-channel preview
+bc-bds optimize --packs ./optimized --out ./loose --unpack --bds-version 1.26.70.23 --bds-channel preview
+```
+
+The runner detects each written pack's format and measures input/output sizes on disk, including BRPAK packs without loose manifests. Per-pack entry details appear when the converter supplies attributable logs. A successful converter exit with missing packs or a different output format is an error.
+
+On BDS Preview **1.26.70.23**, direct BRPAK → BRARCHIVE conversion produces loose files instead of archives. The runner rejects this format mismatch. Unpack to a separate directory first, then convert that loose output to BRARCHIVE:
+
+```text
+bc-bds optimize --packs ./optimized --out ./loose --unpack --bds-version 1.26.70.23 --bds-channel preview
+bc-bds optimize --packs ./loose --out ./archives --mode brarchive --bds-version 1.26.70.23 --bds-channel preview
+```
 
 ### What converting costs
 
-A converted pack needs a **1.26.40 or newer client**; older clients fail to load it. The converter does not raise `min_engine_version` to match, so nothing in the pack tells such a player why it failed. Decide that before shipping one.
+BRARCHIVE output needs a **1.26.40 or newer client**. BRPAK requires a client that supports BRPAK; the older BRARCHIVE minimum does not establish BRPAK compatibility. Unpacked output uses loose files, but JSON may still be upgraded by the selected converter. Optimization does not establish that a pack's declared `min_engine_version` matches the selected output. Verify the intended client before shipping.
 
 ### What gets archived
+
+For `brpak`, the output is a `.brpak` file inside each pack directory, including its manifest and other pack files. The following layout applies to `brarchive`:
 
 | Input | Result |
 | --- | --- |
@@ -108,22 +126,22 @@ A converted pack needs a **1.26.40 or newer client**; older clients fail to load
 
 An entry that carries no bytes is a listing rather than content: the engine learns a directory's contents from one read and still loads that file from disk. Nothing about those files gets smaller, so the summary counts them apart from the archived ones.
 
-The saving is whitespace, so it lands on JSON and nothing else. A pack of compiled screens roughly halves; a pack whose weight is textures or a sourcemap barely moves.
+The BRARCHIVE content saving comes from JSON minification. Archive indexes and other format overhead also contribute to the measured output size; a small pack can grow.
 
 ### `--unpack` is not an inverse
 
-It restores the file tree, not the sources: JSON comes back minified and without the comments it was written with. The build output is the original, not the unpacked copy.
+It restores the file tree, not the sources: JSON comes back minified and without the comments it was written with. The build output is the original, not the unpacked copy. Modern builds accept loose or packed inputs for each mode. Legacy builds require converted input for unpacking and refuse to optimize an already-converted pack again.
 
 ## What a run does
 
 1. Resolves the server build and downloads it into the cache if it is not there. See [Choosing the server build](./config.md#choosing-the-server-build).
-2. Copies the cached build into a server tree, one per version, and writes `server.properties` and `config/default/permissions.json` into it. See [Server properties](./config.md#server-properties).
+2. Reuses the selected named or version-named server instance, copying its build from the cache when needed. Writes `server.properties` and `config/default/permissions.json`. See [Named instances](./config.md#named-instances).
 3. On the first run for that tree, boots the server once to generate the world, then turns Beta APIs and the flat generator on in `level.dat`. Every later run is a single boot.
 4. Deletes the world's chunks so tests start on unmodified terrain, replaces the isolated server's development packs with the selected packs, and writes the world pack references. World-local pack copies are removed so they cannot shadow this deployment.
 5. Boots the server, adds a ticking area around the origin so the playerless world simulates, and runs `gametest runset <tag>`.
 6. Waits until every announced test has a verdict, the server has been quiet for `--idle` seconds, or `--timeout` elapses. Then stops the server and prints the verdicts.
 
-The full console transcript of every run is written to `.bds/logs/<timestamp>-<tag>.log`; the summary prints the path.
+The full console transcript of every run is written to `.bds/logs/<timestamp>-<tag>.log`; named instances include the instance name before the tag. The summary prints the path.
 
 ## Looking at the plots
 
@@ -143,7 +161,7 @@ A failure message says what the assertion was, not what the world looked like. `
   type a server command here; `stop` or Ctrl+C ends the session
 ```
 
-The test structures are left exactly as the tests left them. The server is advertised on the local network, so it shows up under Friends in the client; otherwise add it as a server at `127.0.0.1` on the run's port. You join in creative mode as an operator.
+The test structures are left exactly as the tests left them. The server is advertised on the local network unless the config explicitly disables LAN visibility. Add a local-only instance as a server at `127.0.0.1` on the run's port. You join in creative mode as an operator.
 
 While it is up, anything typed into the terminal is sent to the server console, so you can teleport, run `gametest runset` again, or anything else. `stop` or Ctrl+C shuts the server down cleanly, and the world is wiped once it has exited. The exit code is the one the tests earned, regardless of what happened afterwards.
 

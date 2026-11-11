@@ -8,7 +8,7 @@ Three things have to be in place: the package, the render pack in the world, and
 
 ## Prerequisites
 
-- Node.js 22.18+ and Git — [https://nodejs.org/](https://nodejs.org/)
+- Node.js 26.13.0 or newer and Git
 - [builder](/docs/builder) — pack compilation and exports
 
 Screens require the JSON UI and runtime registrations produced by the build.
@@ -112,7 +112,7 @@ import { Button, Card } from '@bedrock-core/ore-styled';
 
 Write a screen, build, then show it.
 
-```tsx title="packs/BP/scripts/hello.screen.tsx"
+```tsx title="packs/BP/ui/hello.screen.tsx"
 import { Panel, Screen, Text } from '@bedrock-core/ui';
 
 export default function Hello(): JSX.Element {

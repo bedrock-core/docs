@@ -67,6 +67,8 @@ release();
 
 `set` replaces; a listener sees the new object and the one before it. To change one field, build a new object.
 
+Values are stored by reference. Neither creation nor `set()` clones or freezes them. Mutating an object returned by `get()` changes that object without notifying subscribers; returning that same object from an updater also compares equal under the default `Object.is`.
+
 ```ts
 const settings = observable({ volume: 50, muted: false });
 
@@ -82,6 +84,17 @@ const position = observable({ x: 0, y: 0 }, {
 });
 
 position.set({ x: 0, y: 0 });   // equal: nobody is notified
+```
+
+### A function value
+
+Functions passed directly to `set()` are treated as updaters. To store a function as the value, return it from an updater:
+
+```ts
+const action = observable<() => void>(() => console.warn('first'));
+const replacement = (): void => { console.warn('second'); };
+
+action.set(() => replacement);
 ```
 
 ## Notes

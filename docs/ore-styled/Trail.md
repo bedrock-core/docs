@@ -35,10 +35,14 @@ Inherits [control props](/docs/ui/components/control-props).
 
 A trail whose segments are only known when the screen opens — an addon's name, the entity being edited — is composed server-side and travels as a single `RawMessage`:
 
+The cross-addon resolver below requires [`registerTranslations()`](/docs/server/api/translations#usage). For text from your own bundle, pass `i18n.forPlayer(player).resolve` instead.
+
 ```tsx
+import { translations } from '@bedrock-core/server-runtime/i18n';
+
 const trail = trailText(
   [addonName, scopeLabel, entityName],
-  core.translations.forPlayer(player),
+  translations(core).forPlayer(player),
   { back: 'icon' },
 );
 

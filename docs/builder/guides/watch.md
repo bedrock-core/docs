@@ -16,7 +16,7 @@ Select a profile:
   pnpm="pnpm exec bc-builder watch config.json development"
 />
 
-The watcher observes project sources, configuration, detected compiler inputs and plugin-registered dependencies. Add extra project-relative files or directories through `watch.paths`.
+The watcher observes configured pack trees, imported local sources, configuration, [staging inputs](./configuration.md#staging-inputs), detected compiler inputs and plugin-registered dependencies. Unrelated project directories are outside the default input scope. Add extra project-relative files or directories through `watch.paths`; local paths are also copied into staging.
 
 ```json
 {
@@ -28,6 +28,8 @@ The watcher observes project sources, configuration, detected compiler inputs an
 ```
 
 Build failures report diagnostics and keep watching. Changes during a build queue another build; they do not run a second build concurrently. Ctrl+C closes watchers and cancels the active build.
+
+Missing import candidates and declared input paths remain observable so creating them can recover a failed build. Source-directory replacements reconnect their watchers, including persistent Node data writeback.
 
 Export destinations, `.git`, `node_modules`, caches and temporary workspaces are ignored. Explicitly discovered dependency files inside `node_modules` can still be observed. Outputs from earlier profile configurations remain excluded after config edits.
 

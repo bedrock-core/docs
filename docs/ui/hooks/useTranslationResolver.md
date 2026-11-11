@@ -81,7 +81,7 @@ function Truncated({ keyText }: { keyText: string }) {
 
 ## Where the resolver comes from
 
-`render()` wraps every root so the resolver is always populated: the addon's default i18n instance — the last `createI18n(bundle)` call that did not opt out — bound to the viewing player through the full locale chain, and **re-derived on every build pass** so a `setLocale` override is picked up on the next render rather than frozen at mount.
+`render()` wraps every root so the resolver is always populated: the addon's default i18n instance — the last `createI18n(locales)` call that did not opt out — bound to the viewing player through the full locale chain, and **re-derived on every build pass** so a `setLocale` override is picked up on the next render rather than frozen at mount.
 
 A [`TranslationContext`](../api/TranslationContext.md) provider inside the tree shadows it for that subtree.
 

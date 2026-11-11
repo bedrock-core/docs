@@ -89,9 +89,9 @@ Some text takes its shape from what it says: a baked breadcrumb trail collapses 
 
 What the screens composed is written into each `RP/texts/<locale>.lang`, in a marked block, under keys named after what the text says in every language. Two screens composing the same text share one key. A screen that is not static also carries each `<Trans>` as laid out, in the snapshot it is registered with, so a render at runtime draws the same pieces and emits a press among them in the same place.
 
-## The character table
+## Live container text
 
-A container slot publishes no text, so a live string crosses one character per slot: each cell reads its slot's stack size and localizes a key built from it. The table that turns those codes back into glyphs is appended to every `RP/texts/<locale>.lang`, in a marked block, and only when a container screen actually has live text. It comes from the runtime the project ships rather than from the stage, because it is the contract between the compiler and the runtime — they encode against the same list or nothing renders.
+Each detected live label uses one occupied bank slot. Runtime writes the complete host-resolved string into that item's custom name, and the compiled label reads it while the container stays open. Values carry at most 128 UTF-16 code units without splitting a surrogate pair. `maxLength` can shorten literal text further; static text remains baked and consumes no text slot. See [Dynamic text](../guides/container-screens.md#dynamic-text).
 
 ## Next steps
 

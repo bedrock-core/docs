@@ -17,8 +17,6 @@ import { toNative, bindNative } from '@bedrock-core/observable/minecraft';
 import type { NativeBinding, NativeObservable, NativeScalar, ToNativeOptions } from '@bedrock-core/observable/minecraft';
 ```
 
-Through the meta package it is on the same subpath as the rest: `@bedrock-core/server/observable`.
-
 ## Signature
 
 ```ts

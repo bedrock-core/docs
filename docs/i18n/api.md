@@ -25,7 +25,7 @@ Given `shop.title = 'Shop'` and `shop.bought = 'You bought {{item}} for {{price}
 | --- | --- | --- | --- |
 | `key($ => $.shop.title)` | `'drav0011_shop.shop.title'` | `Shop` | passing text somewhere the **client** resolves it: a `Text` child, a `MenuRow` label, a registry display field. No arguments possible. |
 | `raw($ => $.shop.bought, { item: 'Apple', price: 5 })` | `{ translate: 'drav0011_shop.shop.bought', with: ['Apple', '5'] }` | `You bought Apple for 5 emeralds.` | the same, but with **arguments**. Still client-resolved, so still per-player and uncapped. |
-| `raw($ => $.shop.title)` | `{ translate: 'drav0011_shop.shop.title' }` | `Shop` | argless `raw()` collapses to the bare key — identical to `key()`, just typed as a `RawMessage`. |
+| `raw($ => $.shop.title)` | `{ translate: 'drav0011_shop.shop.title' }` | `Shop` | a translation record with no interpolation arguments |
 | `raw($ => $.shop.bought, { item: raw($ => $.vanilla.item.apple.name), price: 5 })` | `{ translate: '…shop.bought', with: { rawtext: [{ translate: 'item.apple.name' }, { text: '5' }] } }` | `You bought Apple for 5 emeralds.` | an argument that is **itself** a translation — the client resolves both, so the item name follows the player's language too. |
 | `t($ => $.shop.bought, { item: 'Apple', price: 5 })` | `'You bought Apple for 5 emeralds.'` | *(you decide)* | you need the **string right now**, server-side: `sendMessage`, string concatenation, comparisons, or anything that takes no `RawMessage`. |
 | `display(key($ => $.shop.title))` | `'Shop'` | *(you decide)* | you hold a `DisplayText` of unknown shape — a literal, a key, or a `RawMessage` — and need a plain string. Accepts all three. |
@@ -34,7 +34,7 @@ Given `shop.title = 'Shop'` and `shop.bought = 'You bought {{item}} for {{price}
 The split that matters: `key()` and `raw()` **defer** to the client, so each player sees their own language and nothing is capped; `t()`, `display()` and `resolve()` **resolve now**, on the server, and give you one string for whichever locale you bound to.
 
 :::tip A key nothing resolves comes back literally
-`display()` and `resolve()` mirror Bedrock: an unknown key returns as itself rather than throwing or emptying. If you see a raw `drav0011_shop.shop.title` in game, the key exists at the call site but not in the built `.lang`.
+`resolve()` returns `undefined` for an unknown key. `display()` falls back to the original key string when no resolver supplies text. A raw `drav0011_shop.shop.title` in game can mean the matching language entry is missing from the resource pack.
 :::
 
 ### Two call shapes, one type
@@ -210,14 +210,22 @@ The free function `resolveDisplay(resolve, value)` is the same logic over any re
 
 ## Cross-addon sharing
 
-Publish the bundle itself through the server runtime's registration:
+Core publishes the available default bundle on the first scheduled tick after registration. Reading other addons' bundles requires installing the optional translation reader:
 
 ```ts
-core.register({ manifest });
-core.translations.provide(bundle);
+import { registerTranslations } from '@bedrock-core/server-runtime/i18n';
+
+const { strings } = core.register({
+  manifest,
+  strings: registerTranslations(),
+});
+
+strings.bundles.get();
 ```
 
-The runtime replicates the bundle — objects, templates and recorded argument order intact — and serves two lazy views: `core.translations.of(addonId)` gives verbs over a peer's strings, and `core.translations.forPlayer(player)` gives one resolver chaining every published bundle, later registrations winning collisions. Registry display fields (`packName`, `description`, `creatorName`) are translation keys so that this works.
+`strings` is the installed accessor. `strings.i18n(addonId)` gives verbs over the current peer bundle, and `strings.forPlayer(player)` returns a resolver chaining the current published strings. Later namespaces win collisions. Retained locale resolvers read replacement bundles on their next lookup.
+
+`strings.provide(i18n.bundle)` explicitly replaces the local publication. Publisher-only code can use `publishTranslations` from `@bedrock-core/server-runtime/i18n/publish` without installing a reader. In another module, `translations(core)` retrieves the already installed reader and throws if it is absent. See [Runtime translation integration](/docs/server/api/translations) for the complete lifecycle.
 
 ## Without the stage
 
@@ -234,16 +242,22 @@ export const i18n = createI18n(bundle, { asDefault: false });
 ```
 
 ```ts
-function createResourceBundle<T extends ResourceTree>(
+function createResourceBundle<const L extends ResourceLocales & { readonly en_US: ResourceTree }>(
   namespace: string,
-  locales: Readonly<Record<string, ResourceTree>> & { readonly en_US: T },
-  options?: ResourceBundleOptions,
-): I18nBundle & { readonly resources?: T }
+  locales: L,
+  options?: ResourceBundleOptions & { readonly defaultLocale?: 'en_US' },
+): I18nBundle & { readonly resources?: L['en_US'] }
+
+function createResourceBundle<const L extends ResourceLocales, const D extends keyof L & string>(
+  namespace: string,
+  locales: L,
+  options: ResourceBundleOptions & { readonly defaultLocale: D },
+): I18nBundle & { readonly resources?: L[D] }
 ```
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `defaultLocale` | `string` | `'en_US'` | The locale defining the type and the recorded argument order |
+| `defaultLocale` | `keyof L & string` | `'en_US'` | The existing locale defining the type and recorded argument order |
 | `extra` | `Record<string, Record<string, string>>` | — | `.lang`-passthrough entries (locale → REAL key → string) to carry for measurement |
 
 Two audiences:
@@ -255,15 +269,31 @@ Two audiences:
 A library creating its own instance must pass `{ asDefault: false }` so it never shadows the host addon's bundle as the default translation source. An addon's own `createI18n` call *is* the registration and should keep the default (`true`).
 :::
 
-## `createI18n(bundle, options?)`
+## `createI18n(locales, options?)`
 
 ```ts
+function createI18n<const L extends ResourceLocales & { readonly en_US: ResourceTree }>(
+  locales: L,
+  options?: CreateI18nOptions & { readonly defaultLocale?: 'en_US' },
+): I18n<AuthoredResources<L['en_US']>>
+
+function createI18n<const L extends ResourceLocales, const D extends keyof L & string>(
+  locales: L,
+  options: CreateI18nOptions & { readonly defaultLocale: D },
+): I18n<AuthoredResources<L[D]>>
+
 function createI18n<B extends I18nBundle>(bundle: B, options?: CreateI18nOptions): I18n<ResourcesOf<B>>
 ```
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `asDefault` | `boolean` | `true` | Register this instance as the addon's default translation source |
+| `defaultLocale` | `keyof L` | `en_US` | Select the default locale; supply it when the locale map has no `en_US` |
+| `namespace` | `string` | Owning manifest namespace in Builder | Explicit namespace for calls outside Builder |
+
+Builder compiles the locale map in the authored `i18n/index.ts` and binds its owning namespace. Calls outside Builder supply `namespace` explicitly. Compiler and library internals can also pass an `I18nBundle`.
+
+The inferred resources retain authored keys and include enabled library and vanilla selectors. Existing library leaves retain their canonical interpolation contracts.
 
 Returns an `I18n<R>`: the default-locale bound set plus `bundle`, `forLocale`, `forPlayer`, `setLocale`, `clearLocale`.
 
@@ -297,6 +327,8 @@ What `forPlayer` / `forLocale` return, and what `I18n<R>` extends.
 | `toPositional(template, order)` | function | `{{var}}` → `%N$s` against a recorded order |
 | `LOCALE_PROPERTY` | const | `'bedrock_core:i18n_locale'` |
 | `I18nBundle`, `LangEntries` | types | The bundle shape the stage generates |
+| `ResourceTree`, `ResourceLocales`, `ResourceBundleOptions` | types | Authored nested resources and runtime bundle options |
+| `I18nResourceExtensions` | interface | Declaration merging for enabled library and vanilla resources |
 | `TranslationResolver`, `TranslateFn`, `BoundI18n`, `I18n`, `CreateI18nOptions` | types | Engine types |
 | `Leaf`, `AnyLeaf`, `ArgsOf`, `Interp`, `PathsOf`, `ResolvePath`, `SelectorTree`, `TemplateVars` | types | The compile-time machinery |
 

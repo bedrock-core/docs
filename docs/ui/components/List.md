@@ -52,7 +52,7 @@ The compiler detects state-driven row text and carries it in ordinary text entri
 
 ## Notes
 
-Items beyond `max` are not shown and not carried. `max` is the screen's honest capacity, the way `maxLength` is a string's.
+Items beyond `max` are not shown and not carried. `max` reserves the row count; a row's changing text is detected separately, and `maxLength` only truncates literal text.
 
 ## Limits
 

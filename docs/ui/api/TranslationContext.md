@@ -10,6 +10,8 @@ The context carrying how localized text resolves for a component subtree.
 ## Import
 
 ```tsx
+import { translations } from '@bedrock-core/server-runtime/i18n';
+
 import { TranslationContext } from '@bedrock-core/ui';
 import type { TranslationResolver } from '@bedrock-core/ui';
 ```
@@ -29,8 +31,12 @@ A resolver maps a **real `.lang` key** — `key()` output, a registry display fi
 `render()` provides it at **every** root:
 
 ```ts
-// BP/scripts/i18n.ts — this call registers the addon's default translation source
-export const i18n = createI18n(bundle);
+// BP/i18n/index.ts
+import { createI18n } from '@bedrock-core/i18n';
+import en_US from './en_US';
+import es_ES from './es_ES';
+
+export const i18n = createI18n({ en_US, es_ES });
 ```
 
 ```tsx
@@ -49,8 +55,12 @@ Providing a value **shadows** the injected one for that subtree. Two legitimate 
 
 A host that renders other addons' strings needs a resolver over every published bundle. That is what [`@bedrock-core/config`](/docs/config) does — it renders every registered addon's display fields, so it provides the world resolver:
 
+Install [`registerTranslations()`](/docs/server/api/translations#usage) when registering Core before using `translations(core)`. Your own default i18n instance and normal `Text` rendering work independently of this optional reader.
+
 ```tsx
-<TranslationContext value={core.translations.forPlayer(player)}>
+import { translations } from '@bedrock-core/server-runtime/i18n';
+
+<TranslationContext value={translations(core).forPlayer(player)}>
   <App />
 </TranslationContext>
 ```
@@ -72,13 +82,15 @@ function SpanishPreview({ children }: { children?: JSX.Node }) {
 ## Usage
 
 ```tsx
+import { translations } from '@bedrock-core/server-runtime/i18n';
+
 import { TranslationContext } from '@bedrock-core/ui';
 
 function App() {
   const player = usePlayer();
 
   return (
-    <TranslationContext value={core.translations.forPlayer(player)}>
+    <TranslationContext value={translations(core).forPlayer(player)}>
       <AddonList />
     </TranslationContext>
   );

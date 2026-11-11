@@ -15,8 +15,6 @@ import { debounce } from '@bedrock-core/observable';
 import type { Debounced, DebounceScheduler } from '@bedrock-core/observable';
 ```
 
-Also exported from `@bedrock-core/server/observable`.
-
 ## Signature
 
 ```ts

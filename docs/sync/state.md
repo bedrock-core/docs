@@ -9,8 +9,8 @@ description: "sync.state is a replicated key/value store."
 
 Any node may read any `namespace:key`. A mirror **applies** an entry for a namespace only when it came from the namespace's owner — the node whose id is the namespace. Among accepted entries conflicts resolve last-write-wins on a logical clock (a higher version wins; on a tie, the lexicographically greater `src`), so every mirror converges regardless of delivery order. Refused entries are counted in `droppedForeign`.
 
-:::tip From an addon, prefer `core.shared`
-[Shared](/docs/server/api/shared) declares a shape and gives you a typed tree over this store, with the framework's reserved keys hidden. Drop to `core.node.state` — the object documented here — when you need a raw key or a framework key.
+:::tip Addon APIs
+Expose a read-only observable through a [public addon API](/docs/server/guides/public-api). This page describes the independent Sync store used by transport infrastructure.
 :::
 
 ## Import
@@ -31,6 +31,22 @@ sync.state.subscribe(({ ns, key, value, deleted }) => { /* ... */ });
 sync.state.delete('mycoolitems', 'spawnRate');
 ```
 
+## Observable values
+
+```ts
+const rate = sync.state.observe<number>('mycoolitems', 'spawnRate');
+rate.get();
+const stop = rate.subscribe((next, previous) => { /* react to this key */ });
+```
+
+`observe(namespace, key)` returns a standard read-only observable. Missing and deleted keys read as `undefined`. Only changes to that key notify it; equal values do not notify, and `batch()` coalesces notifications. Listener failures are isolated.
+
+Each key stores its value in one observable, alongside its replication version and deletion marker. Writes take a [structured copy](./data.md), so changing the caller's original object does not change the stored value. Reads, namespace views and snapshots share that stored copy; State does not freeze it. Treat read values as immutable and publish replacements with `set()`: in-place mutation triggers neither notification nor replication.
+
+Key notifications use `Object.is` equality on the copied value. Equal primitive values do not notify; separately copied objects and collections have new identities. `batch()` coalesces observable notifications, not outbound state messages. Observing a missing key does not add it to snapshots. Store-wide subscriptions report every accepted write or deletion, including unchanged values.
+
+SyncNode clears a departed or replaced instance's namespace while retaining existing observable handles. A compatible replacement's later snapshots populate those handles. Writes and snapshots follow the [protocol compatibility rules](./data.md#protocol-compatibility); structured values require protocol 3.
+
 ## API
 
 ### `get`
@@ -42,6 +58,8 @@ get(ns: string, key: string): unknown | undefined
 
 Read from the local mirror. `undefined` when the key is absent or tombstoned.
 
+An explicitly stored `undefined` also reads as `undefined`, but remains a live entry in namespace views and snapshots. Use `delete()` to create a deletion tombstone.
+
 ### `getNamespace`
 
 ```ts
@@ -49,6 +67,8 @@ getNamespace(ns: string): Record<string, unknown>
 ```
 
 Every live key in a namespace as a plain object. Tombstoned keys are excluded.
+
+The outer object is new; its values are the stored references, not fresh deep copies.
 
 ### `namespaces`
 
@@ -91,8 +111,24 @@ interface StateChange {
 Fires on **every applied change**, local or remote, in **every** namespace. Only writes that win the last-write-wins comparison are applied, so a losing delta fires nothing.
 
 :::caution This listener is very chatty
-Config schemas, i18n bundles, guide manifests and feature flags all replicate through this channel, so a raw `subscribe` sees traffic from every addon in the world. Filter by `ns` and `key`, or subscribe on a node of a [shared tree](/docs/server/api/shared#use-your-own-tree), which fires for one leaf, one branch or one namespace.
+The transport carries framework state as well as addon-owned values. Filter raw subscriptions by namespace and key when implementing a protocol.
 :::
+
+### `observe`
+
+```ts
+observe<T = unknown>(ns: string, key: StateKey<T>): ReadonlyObservable<NoInfer<T> | undefined>
+```
+
+Read and subscribe to one key. Unsubscribe from the observable to release a listener; the handle continues to read that key through deletion and peer replacement.
+
+### `droppedForeign`
+
+```ts
+readonly droppedForeign: number
+```
+
+Count of writes refused because the sender did not own the namespace.
 
 ## Typed keys
 
@@ -168,6 +204,8 @@ interface SnapshotEntry {
 
 Serialize a namespace, **including tombstones** — a snapshot that dropped them could resurrect deleted keys on the receiver.
 
+The returned entries share stored value references. Use `cloneData()` when a caller needs a separate mutable copy.
+
 ### Deltas vs. snapshots
 
 | | Delta | Snapshot |
@@ -181,10 +219,10 @@ Serialize a namespace, **including tombstones** — a snapshot that dropped them
 
 A namespace has one writer: the node whose id is the namespace. Every mirror applies that rule, this node's own included, so a write to another node's namespace is dropped everywhere and counted in `droppedForeign`.
 
-[`core.shared`](/docs/server/api/shared) never reaches another namespace: its trees only ever address your own, and a peer's tree has no `set`.
+`observe()` exposes a read-only observable handle, while its object values retain State's shared-copy semantics. Addon API bindings apply their own immutable snapshot boundary.
 
 :::note Ownership is a convention, not a security boundary
-A mirror trusts a delta's sender id, and no message carries an identity worth trusting; a pack can also write the underlying dynamic properties directly. Every addon in a world runs arbitrary script. Treat state as shared and cooperative; put anything that needs an authority check behind [RPC](./rpc.md), with [`authorize`](/docs/server/api/authorize) in front of it.
+Sender and instance fields are cooperative protocol metadata, not authenticated identities. State is an in-memory mirror, not a shared dynamic-property store. Validate values and permission-checked operations in the owning addon; expose those operations through [RPC](./rpc.md) or an addon API with [`authorize`](/docs/server/api/authorize) where applicable.
 :::
 
 ## Persistence is not sync's job
@@ -192,6 +230,8 @@ A mirror trusts a delta's sender id, and no message carries an identity worth tr
 sync is in-memory only, and it deliberately does **not** touch dynamic properties — those are pack-scoped, and each addon owns its own durability.
 
 To persist, keep the namespace in a [`@bedrock-core/db`](/docs/db) document: restore it on load, then save it on every change. Do both inside `system.run`, since dynamic properties cannot be read during early execution, and restore before subscribing, so the restore does not save straight back.
+
+The example stores JSON-compatible values. Collections, bigint and other structured values need an explicit durable representation or codec before writing a JSON document; the wire codec is not a database storage format.
 
 ```ts
 import { schema } from '@bedrock-core/db';
@@ -214,4 +254,10 @@ system.run(() => {
 });
 ```
 
-A db document is one JSON string, chunked past a property's 32 767-character ceiling, versioned and migrated on read. From an addon, [`core.db`](/docs/server/api/db) is that instance already keyed under the addon's namespace, and a [shared](/docs/server/api/shared) key that must survive a restart is one such document, mirrored across in a line.
+Persist durable data in an owned db document, then map the value onto an observable exported by the addon.
+
+## Lifecycle
+
+`SyncNode` starts and stops State's bus handlers. `state.stop()` retains local entries, observable handles and application change listeners for a restart. Call the unsubscribe functions returned by `subscribe()` and `observe().subscribe()` when their owner is disposed.
+
+`forget(namespace)` invalidates a departed namespace, sets retained key handles to `undefined` and emits deletion notifications. SyncNode invokes it when discovery retires or replaces a peer; it is not a remote deletion request.

@@ -39,11 +39,11 @@ The boundary that exists is between a **player** driving a UI or a command and t
 
 A bug in one addon must not take down the world's other addons. This is where the effort goes:
 
-- **Every inbound payload is guarded on read.** An [announcement](../api/announcement.md) that fails its guard reads as nothing published; a malformed RPC or event payload is dropped, logged against the claimed sender.
+- **API contracts are checked before calls.** Binding descriptors and plain transport values are validated; providers validate operation inputs and authorization.
 - **Failure is isolated at every cross-realm boundary.** A listener that throws — on an observable, a shared key, an event — is caught and reported, and the others still run. Nothing escapes into an engine subscriber.
 - **A reply is always awaited with a timeout**, so an absent peer can never hang a caller.
 - **Stored bytes are coerced on read**, never trusted for shape: a config document is coerced to its schema, a db document that cannot be read is quarantined rather than deleted.
-- **Only the owner writes its namespace.** The [mirror](../api/shared.md#who-may-write) drops a foreign write and counts it, so one addon's mistake cannot overwrite another's state.
+- **Only the owner publishes its values.** The transport rejects foreign namespace writes, and imported observables provide read-only views.
 
 ### Accidental collision
 

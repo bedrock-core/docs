@@ -4,9 +4,9 @@ description: "The *.screen.tsx file and what compiling it asks of the source: na
 ---
 # Writing a screen
 
-A screen is a module ending in `.screen.tsx`, anywhere under `BP/scripts`, that default-exports a component. The [`ui-compiler` stage](/docs/builder/guides/stages#ui-compilation) compiles every one it finds. Ordinary `.tsx` helpers sit beside one untouched — only the suffix marks a screen.
+A screen is a module ending in `.screen.tsx` under its owning behavior pack's `ui/` directory that default-exports a component. The [`ui-compiler` stage](/docs/builder/guides/stages#ui-compilation) also discovers screens anywhere under that pack's `scripts/`. Ordinary `.ts` and `.tsx` helpers can sit beside screens; only the `.screen.tsx` suffix marks a screen entry.
 
-```tsx title="packs/BP/scripts/screens/counter.screen.tsx"
+```tsx title="packs/BP/ui/counter.screen.tsx"
 /** @jsxImportSource @bedrock-core/ui */
 import { Button, Panel, Screen, Text, useState, type JSX } from '@bedrock-core/ui';
 
@@ -26,9 +26,11 @@ export default function Counter(): JSX.Element {
 
 The build runs the component once to decide the **shape**; the runtime runs it again per viewer to decide the **values**, and the two walks line up position for position because a compiled screen's shape is fixed. Nothing about a screen is declared twice.
 
+Import a screen from `scripts/main.ts` with a pack-relative path such as `../ui/counter.screen`. Include `packs/BP/ui/**/*` and `.bedrock-core/generated/**/*.d.ts` in the project's TypeScript `include` so helpers and generated screen keys are available in the editor. Builder omits the authored `ui/` directory from exported packs and bundles required runtime code into the manifest's script entry.
+
 A container screen is the same file with `<Container>` at its root and a host — an entity or a block — to open from:
 
-```tsx title="packs/BP/scripts/screens/crafting_table.screen.tsx"
+```tsx title="packs/BP/ui/crafting_table.screen.tsx"
 /** @jsxImportSource @bedrock-core/ui */
 import { Container, Panel, Slot, Text, useState, type JSX } from '@bedrock-core/ui';
 
@@ -56,15 +58,17 @@ A block-hosted screen is the same shape with `block` in place of `entity` — se
 
 A screen's **name** is its file name without the suffix: `counter.screen.tsx` is `counter`. With the addon's namespace it becomes the JSON UI namespace `<namespace>_counter`, the output file, and the key `<namespace>:counter` that `<Link to>` and `navigate()` take. The name has to be unique across the addon whatever directory the screen sits in.
 
-## Live values are reserved, not discovered
+## Live text and layout space
 
-A compiled screen is baked, so a string that changes has to say how much room to reserve for it:
+A compiled screen keeps its layout. Reserve enough width for a changing label's expected values:
 
 ```tsx
-<Text>{`count ${count}`}</Text>
+<Text minWidth={80}>{`count ${count}`}</Text>
 ```
 
 The build probes component state and carries only text values that change. `maxLength` limits literal display text; it is not an opt-in. Static values remain baked. The same probe rejects a screen whose shape changes because cell addresses are assigned once at build time.
+
+Text-driven size changes do not allocate appearance variants: the compiled box stays fixed. When a probed value needs more width, the compiler prints the label's identity or initial text and suggests `width` or `minWidth`. Reserve room for values beyond the samples that the probe explores.
 
 ## Looks are discovered
 
@@ -90,7 +94,7 @@ A screen is **static** when every string it shows is baked and every press is a 
 
 `<Screen static>` is the assertion, not the mechanism: a qualifying screen is detected either way, and declaring it makes the build fail the moment the screen stops qualifying.
 
-```tsx title="packs/BP/scripts/screens/menu.screen.tsx"
+```tsx title="packs/BP/ui/menu.screen.tsx"
 /** @jsxImportSource @bedrock-core/ui */
 import { Panel, Screen, Text, type JSX } from '@bedrock-core/ui';
 import { Link } from '@bedrock-core/ui/navigation';
@@ -128,8 +132,8 @@ The stage evaluates the module once, on the build machine, with `@minecraft/serv
 
 A screen can also come from a module whose default export is a record of components, named by its keys. The stage's `screens` setting lists such modules:
 
-```jsonc title="config.json"
-{ "stage": "ui-compiler", "settings": { "screens": ["./BP/scripts/screens/shared.ts"] } }
+```json title="bedrockCore.profiles.default.stages"
+{ "ui-compiler": { "screens": ["./packs/BP/ui/shared.ts"] } }
 ```
 
 ## App screens

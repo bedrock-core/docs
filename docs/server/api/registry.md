@@ -1,20 +1,24 @@
 ---
 sidebar_position: 2
-description: "core.registry is a live directory of every bedrock-core addon present in the world — the local addon plus every peer discovery can currently see."
+description: "core.registry tracks registered Core addons, dependency availability and namespace collisions."
 ---
 
 # core.registry
 
-`core.registry` is a live directory of every bedrock-core addon present in the world — the local addon plus every peer [discovery](/docs/sync/discovery) can currently see. Each peer's announce `meta` blob is interpreted as an [`AddonManifest`](./runtime.md#manifest-fields), keyed by its namespace.
+`core.registry` is an `AddonRegistry`: a live directory of registered Core addons: the local addon plus compatible peers that advertise Core runtime metadata through [discovery](/docs/sync/discovery). Each entry retains the addon's complete `AddonManifest`, keyed by its namespace.
 
 The directory itself is [`addons`](#addons), a [`ReadonlyObservable`](/docs/observable) list derived from discovery. `all()`, `get()` and `has()` all read that one list, so there is never a cached answer to "who is here" that can disagree with the live one.
+
+Listener failures are isolated and reported without preventing other listeners from receiving the change. Subscriptions return idempotent unsubscribe functions. Dependency-availability subscriptions also belong to the registry lifetime.
 
 ## Import
 
 ```ts
 import { core } from '@bedrock-core/server';
-import type { RegisteredAddon, AddonListener, CollisionListener, IncompatibleListener, IncompatiblePeer } from '@bedrock-core/server';
+import type { AddonRegistry, RegisteredAddon, AddonListener, CollisionListener } from '@bedrock-core/server';
 ```
+
+Only Core runtime advertisements appear in this directory. Raw Sync peers are transport participants and do not satisfy Core dependencies or emit Core registration callbacks. An incompatible Core peer is reported through the incompatibility API.
 
 ## Usage
 
@@ -30,29 +34,55 @@ core.registry.onUnregister(addon => console.warn('left:', addon.id));
 core.registry.onNamespaceCollision(info => console.error('collision on', info.id));
 ```
 
+## `self`
+
+`core.registry.self` returns the local `RegisteredAddon` entry. `core.manifest` reads that entry's manifest. API-only consumer endpoints have no local registration.
+
 ## `RegisteredAddon`
 
 ```ts
-type RegisteredAddon = AddonManifest & {
-  id: string;
-  self: boolean;
-  runtimeVersion: string;
-};
+interface RegisteredAddon {
+  readonly manifest: AddonManifest;
+  readonly id: string;
+  readonly self: boolean;
+  readonly runtimeVersion: string;
+  readonly instanceId: string;
+  readonly apis: readonly string[];
+  readonly registries: readonly RegistryDescriptor[];
+}
 ```
 
-Every entry carries the full manifest plus three fields the registry adds:
+Every entry keeps native fields under `manifest`, including `header.name`, `header.version`, `metadata.authors`, module definitions and dependency objects. These runtime fields accompany it:
 
 | Field | Meaning |
 |---|---|
-| `id` | The namespace, `creator_pack`. The key everything else uses. |
+| `id` | The explicit addon namespace. The key everything else uses. |
+| `manifest` | The complete validated manifest, with native structure and values preserved. |
 | `self` | `true` for the local addon, `false` for a peer. |
-| `runtimeVersion` | The `@bedrock-core/server-runtime` version that addon was built against — **not** its own `version`. This is what [`core.host`](./host.md) compares. |
+| `instanceId` | The current running instance; changes when the addon restarts. |
+| `apis` | Ready public API entry names, installed by generated exports or framework libraries. |
+| `registries` | Compact library registry descriptors: identity, record contract, dataset revision and optional Minecraft coverage. |
+| `runtimeVersion` | The `@bedrock-core/server-runtime` version that addon was built against. the addon's version is `manifest.header.version`. |
 
-:::note Peers can be partially known
-A peer's manifest is reconstructed from its discovery `meta`. A node that published no meta keeps its whole namespace as `pack` and an empty string as `creator` — the id is never split back into halves. `runtimeVersion` defaults to `0.0.0` when absent or malformed, so that peer loses an election rather than corrupting it.
+The registry preserves `pack.name` and `pack.description` in the manifest. Cross-addon displays qualify those keys with `manifest.namespace` when rendering them. For example, `studio_shop.pack.name` identifies Shop in a UI that lists several addons. Builder emits both the pack-local alias and the shared display lookup.
+
+:::note Peer validation
+Discovery carries the manifest under `meta.manifest`, alongside `runtimeVersion`, ready `apis` and registry descriptors. A compatible peer appears only when its manifest is valid and its namespace and header version match the transport advertisement. A peer without a nonempty `runtimeVersion` is excluded from the Core directory. Invalid manifests are excluded rather than rewritten. Invalid or duplicate registry descriptors are ignored separately; an addon without descriptors remains a valid directory entry.
 :::
 
+Ready API entries share this addon directory. Their setup is owned by Runtime registration; addon authors use normal package imports. An addon can register before all of its script entry has finished, so presence and the availability of a particular API entry can occur at different times.
+
+Library registry descriptors share the same directory and stay outside the native manifest. They advertise available datasets without including records. Their `revision` describes the publisher's dataset independently of addon and Runtime versions. See [library registry declarations](./library-registries.md).
+
 ## API
+
+### `whenApi`
+
+```ts
+core.registry.whenApi(id: string, module: string, timeoutTicks = 100): Promise<RegisteredAddon>
+```
+
+Framework bindings wait for a public export using the existing registry. Resolves immediately when ready, otherwise follows registration metadata until the export is available or the timeout expires. Stopping the registry rejects outstanding waits.
 
 ### `addons`
 
@@ -78,7 +108,7 @@ A snapshot of [`addons`](#addons): the local addon first, then every live peer.
 
 ```ts
 for (const addon of core.registry.all()) {
-  console.warn(`${addon.id} v${addon.version}${addon.self ? ' (me)' : ''}`);
+  console.warn(`${addon.id} v${addon.manifest.header.version}${addon.self ? ' (me)' : ''}`);
 }
 ```
 
@@ -96,7 +126,7 @@ Look up an addon by its namespace. Returns the local addon when `id === core.id`
 core.registry.has(id: string): boolean
 ```
 
-Whether an addon with that namespace is present. This is the predicate feature conditions are usually built from — see [FeatureManager](./features.md).
+Whether an addon with that namespace is present. Subscribe to `registry.addons` when behavior depends on presence. For API readiness, observe the imported API's state; see [optional integrations](../guides/optional-integrations.md).
 
 ### `onRegister`
 
@@ -116,7 +146,7 @@ off();
 ```
 
 :::tip Not a replay
-`onRegister` only fires for peers that appear *after* you subscribe. Peers already present are in `all()`. Since addons load in undefined order, code that must react to a peer either way should check `has()`/`all()` first and then subscribe — or use a [feature](./features.md), which evaluates its condition immediately and on every change.
+`onRegister` only fires for peers that appear *after* you subscribe. Peers already present are in `all()`. Since addons load in undefined order, combine an initial read with a subscription, or derive an [optional integration](../guides/optional-integrations.md) from the `addons` observable.
 :::
 
 ### `onUnregister`
@@ -125,7 +155,7 @@ off();
 core.registry.onUnregister(listener: AddonListener): Unsubscribe
 ```
 
-Fires when a peer goes away — that is, when discovery evicts it after its TTL elapses without a heartbeat.
+Fires when a Core peer disappears or stops advertising Core registration metadata. Discovery evicts disconnected peers after their TTL elapses without a heartbeat.
 
 ### `onNamespaceCollision`
 
@@ -138,13 +168,13 @@ interface CollisionInfo {
 }
 ```
 
-Fires when **another instance is announcing this addon's namespace** — two packs both registered `creator` + `pack` with identical halves. The runtime also logs:
+Fires when **another instance is announcing this addon's namespace**. The runtime also logs:
 
 ```
 [bedrock-core] collision: another instance shares identity '<id>'
 ```
 
-A collision is not recoverable at runtime; both addons are now sharing a transport address, a state namespace and a command namespace. Treat it as a packaging bug and change one of the two `pack` ids.
+A collision is not recoverable at runtime; both addons share a transport address, a state namespace and a command namespace. Give each scripted addon its own manifest namespace. A behavior/resource pair can share that namespace because the resource pack does not register a runtime.
 
 ```ts
 core.registry.onNamespaceCollision((info) => {
@@ -159,12 +189,13 @@ core.registry.incompatible(): readonly IncompatiblePeer[]
 
 interface IncompatiblePeer {
   id: string;
+  meta?: Record<string, unknown>;
   pmin: number;
   pmax: number;
 }
 ```
 
-Addons heard on the bus that this build cannot talk to, because the [protocol ranges](/docs/sync/discovery#protocol-negotiation) the two were built with do not overlap. They are present in the world but absent from [`all()`](#all): without a conversation there is no manifest to read.
+Core addons heard on the bus whose [protocol ranges](/docs/sync/discovery#protocol-negotiation) do not overlap this build's range. Their announce metadata identifies them as Core participants, but they cannot exchange negotiated messages and remain absent from [`all()`](#all).
 
 They are listed rather than ignored because the alternative is worse than an error. An addon that cannot be reached, silently left out, looks exactly like an addon that was never installed — the catalog is confidently wrong instead of visibly incomplete.
 
@@ -184,18 +215,12 @@ The fix is always to update one of the two packs; there is no runtime setting th
 
 ## Dependencies
 
-Dependencies are declared and matched by namespace, and they are **soft**: a missing one is reported but never blocks the addon from loading or running.
+Declare required addon dependencies in the [authored manifest](/docs/builder/guides/addon-manifests#required-and-optional-dependencies) with a native pack UUID/version and runtime namespace. Minecraft enforces native pack requirements. The registry observes addon registrations by namespace and reports missing registrations without blocking script execution. Optional dependencies add no native pack requirement.
 
 ```ts
-core.register({
-  manifest: {
-    creator: 'drav0011',
-    pack: 'shop',
-    packName: 'Shop',
-    version: '1.0.0',
-    dependencies: ['drav0011_economy'],
-  },
-});
+import manifest from '../manifest.json';
+
+core.register({ manifest });
 ```
 
 ### `missing`
@@ -230,14 +255,10 @@ Fires when every declared dependency is present.
 - After that it is **edge-triggered**: it fires once on each unsatisfied → satisfied transition, not on every peer that joins.
 
 ```ts
+import { getBalance } from '@studio/economy';
+
 core.registry.onDependenciesSatisfied(() => {
-  const economy = core.registry.get('drav0011_economy');
-
-  if (!economy) { return; }
-
-  const rpc = core.rpc.typed<EconomyRPC>(economy.id);
-
-  rpc.getBalance({ player: 'Steve' })
+  getBalance(player.id)
     .catch((error: unknown) => console.warn(`[shop] ${String(error)}`));
 });
 ```

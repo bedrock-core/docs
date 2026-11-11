@@ -13,7 +13,7 @@ import { Form } from '@bedrock-core/ui';
 
 ## Usage
 
-```tsx title="packs/BP/scripts/settings.screen.tsx"
+```tsx title="packs/BP/ui/settings.screen.tsx"
 export default function Settings(): JSX.Element {
   return (
     <Form onSubmit={({ values }) => apply(values)}>

@@ -9,7 +9,7 @@ description: "Connect the static route tree to Core discovery, host entry points
 ## Import
 
 ```ts
-import { createCoreNavigationAdapter, navigation } from '@bedrock-core/navigation/core';
+import { createCoreNavigationAdapter, navigation, registerNavigation } from '@bedrock-core/navigation/core';
 ```
 
 ## Root integration
@@ -34,12 +34,23 @@ The adapter exposes read-only `screens.all(owner?)`, `screens.get(key)` and `scr
 
 ## Host registration
 
-The advanced `navigation(core)` service publishes compiled descriptors and registers application-owned host entry points. Catalog, config and Guides use it for their private model loading. One service is stored per runtime.
+The advanced `navigation(core)` service publishes compiled screen metadata and registers application-owned host entry points. Catalog, config and Guides use it for their private model loading. One service is stored per runtime.
+
+Install it explicitly alongside the addon's other declarations:
+
+```ts
+const { navigation: destinations } = core.register({
+  manifest,
+  navigation: registerNavigation(),
+});
+```
+
+`navigation(core)` also installs the service lazily and returns that same accessor. Each Runtime owns its API object and installed `core:screens` registry accessor. The callable opener uses the generated contract through `registerModule(API)`. Runtime cleanup releases both the module and registry declarations.
 
 ```ts
 interface ServerNavigation {
   readonly screens: ScreensRegistry;
-  register(screen: ScreenDescriptor, open?: ScreenOpener): () => void;
+  register(screen: ScreenMetadata, open?: ScreenOpener): () => void;
 }
 type ScreenOpener = (
   player: Player, options: ScreenOpenOptions,
@@ -83,7 +94,7 @@ Return `false` to reject the transition. `void` or `true` accepts it. A promise 
 
 A logical entry can choose among several compiled action or modal screens. The navigation library keeps that logical destination while the selected physical host renders a private model.
 
-`register(descriptor)` without an opener publishes metadata and uses the normal compiled-screen resolver when available. A `custom` destination needs an opener or a corresponding compiled screen to be usable. Registering a host does not compile its layout.
+`register(screen)` without an opener publishes metadata and uses the normal compiled-screen resolver when available. A `custom` destination needs an opener or a corresponding compiled screen to be usable. Registering a host does not compile its layout.
 
 ## Async host renders
 
@@ -109,7 +120,7 @@ Pass this opener to `navigation(core).register()`. Return after the destination 
 
 ## Cross-realm transitions
 
-Static references can be shown locally from the client's installed pack. A dynamic destination is sent to its published owner through `core:navigation.open`. The request carries the destination and the complete navigation history, including parameters and confirmed page/tab context.
+Static references can be shown locally from the client's installed pack. A dynamic destination is sent to its published owner through the navigation API's `open` method. The request carries the destination and the complete navigation history, including parameters and confirmed page/tab context.
 
 Back consumes that same destination history. When a previous screen belongs to another realm, the adapter resolves its registered owner and transfers the remaining snapshot to it. An empty history makes `back()` return `false`.
 

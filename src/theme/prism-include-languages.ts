@@ -2,7 +2,7 @@ import siteConfig from '@generated/docusaurus.config';
 import type * as PrismNamespace from 'prismjs';
 
 // Loads the extra Prism grammars named in themeConfig.prism.additionalLanguages
-// and aliases `jsonc` (JSON with comments, used for Regolith and tsconfig
+// and aliases `jsonc` (JSON with comments, used for editor and TypeScript
 // snippets) to the json5 grammar, which tokenizes comments.
 export default function prismIncludeLanguages(PrismObject: typeof PrismNamespace): void {
   const {

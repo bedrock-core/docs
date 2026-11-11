@@ -11,7 +11,7 @@ const GITHUB = 'https://github.com/bedrock-core/';
 
 const TRUST = [
   { icon: 'shield-check', label: 'Type-safe by design' },
-  { icon: 'package', label: 'Zero runtime dependencies' },
+  { icon: 'package', label: 'Built for Vanilla Bedrock' },
   // { icon: 'store', label: 'Marketplace ready' },
 ];
 
@@ -67,7 +67,7 @@ export function SectionHead({ eyebrow, title, sub, wide = false }: { eyebrow: st
 
 const FEATURES = [
   { icon: 'radio', title: 'Runtime discovery', accent: '--cat-framework', body: 'Register once. Every other bedrock-core addon in the world sees you, and you see them, the moment they load.' },
-  { icon: 'arrow-left-right', title: 'Typed RPC', accent: '--cat-framework', body: 'Request/response calls to another addon, typed from the interface the peer publishes.' },
+  { icon: 'arrow-left-right', title: 'Typed addon APIs', accent: '--cat-framework', body: 'Import async functions and observable values from addon packages while their implementation runs in the owning addon.' },
   { icon: 'database', title: 'Shared state', accent: '--cat-framework', body: 'A declared shape every realm mirrors locally as a typed tree. Reads are synchronous, writes broadcast a delta.' },
   { icon: 'layout-panel-left', title: 'JSX screens', accent: '--cat-ui', body: 'React-like components for forms and containers. Screens compile ahead of time; only state moves at runtime.' },
   { icon: 'sliders-horizontal', title: 'Config, guides and translations', accent: '--cat-data', body: 'Declare a settings schema, ship an MDX guide and a typed translation bundle; the shared UI renders all three for every addon in the world.' },
@@ -100,70 +100,60 @@ const TOUR = [
     id: 'register',
     label: 'Register',
     step: 'The economy addon declares itself',
-    caption: 'One call brings the addon online: it validates the manifest, joins the world and starts every subsystem. The config schema becomes typed accessors and an in-game settings screen.',
+    caption: 'Economy exports this module and its manifest through package.json. registerModule publishes the checked API from its owning behavior pack.',
     language: 'ts',
-    code: `import { core } from '@bedrock-core/server';
+    code: `import { core, registerModule } from '@bedrock-core/server';
+import manifest from '../manifest.json';
 
-export interface EconomyRPC {
-  getBalance(params: { player: string }): number;
-}
+const balances = new Map<string, number>();
 
-const { config } = core.register({
-  manifest: { creator: 'drav0011', pack: 'economy', packName: 'Economy', version: '1.0.0' },
-  config: {
-    server: {
-      economy: {
-        startingBalance: { type: 'number', default: 100, min: 0, max: 10000, label: 'Starting Balance' },
-      },
-    },
-  } as const,
-});
+export const API = {
+  async getBalance(playerId: string): Promise<number> {
+    return balances.get(playerId) ?? 100;
+  },
+};
 
-core.rpc.serve<EconomyRPC>({
-  getBalance: ({ player }) => balances.get(player) ?? config.server.economy.startingBalance.get(),
-});`,
+core.register({ manifest, economy: registerModule(API) });`,
   },
   {
     id: 'call',
     label: 'Call',
-    step: 'The shop addon calls it, without importing it',
-    caption: 'The shop names economy as a dependency and waits for it to appear. The RPC client is typed from an interface the economy addon publishes; the two packs never share a module.',
-    language: 'ts',
+    step: 'The shop addon imports its API',
+    caption: 'Shop declares Economy as a manifest module dependency and imports its functions normally. The runtime owns routing, availability and errors.',
+    language: 'tsx',
     code: `import { core } from '@bedrock-core/server';
+import { API } from '@studio/economy';
+import { render } from '@bedrock-core/ui';
+import type { Player } from '@minecraft/server';
+import Shop from '../ui/shop.screen';
+import manifest from '../manifest.json';
 
-core.register({
-  manifest: {
-    creator: 'drav0011', pack: 'shop', packName: 'Shop', version: '1.0.0',
-    dependencies: ['drav0011_economy'],
-  },
-});
+core.register({ manifest });
 
-core.registry.onDependenciesSatisfied(async () => {
-  const economy = core.rpc.typed<EconomyRPC>('drav0011_economy');
-  const balance = await economy.getBalance({ player: 'Steve' });
+async function showBalance(player: Player): Promise<void> {
+  const balance = await API.getBalance(player.id);
 
-  console.warn(\`[shop] balance: \${balance}\`);
-});`,
+  render(<Shop balance={balance} />, player);
+}`,
   },
   {
     id: 'screen',
     label: 'Screen',
     step: 'A screen shows the result',
-    caption: 'Screens are components. The runtime serializes the tree into a server form and the render pack draws it; ore-styled gives the vanilla look.',
+    caption: 'Save the screen as packs/BP/ui/shop.screen.tsx. Builder compiles its layout; the runtime supplies the balance for each player.',
     language: 'tsx',
-    code: `import { render, Text } from '@bedrock-core/ui';
-import { Button, Card } from '@bedrock-core/ore-styled';
+    code: `import { Screen, Text, type JSX } from '@bedrock-core/ui';
+import { Card } from '@bedrock-core/ore-styled';
 
-function Shop({ balance }: { balance: number }) {
+export default function Shop({ balance = 0 }: { balance?: number }): JSX.Element {
   return (
-    <Card>
-      <Text>{\`Balance: \${balance}\`}</Text>
-      <Button onPress={({ player }) => buy(player)}>{'Buy'}</Button>
-    </Card>
+    <Screen>
+      <Card>
+        <Text maxLength={32}>{\`Balance: \${balance}\`}</Text>
+      </Card>
+    </Screen>
   );
-}
-
-render(() => <Shop balance={balance} />, player);`,
+}`,
   },
 ];
 
@@ -174,7 +164,7 @@ export function CodeTour(): ReactNode {
     <section className={styles.wrap}>
       <div className={styles.tour}>
         <div>
-          <SectionHead eyebrow="In practice" title="Two packs, no imports." sub="Register, call, show. Each addon ships on its own and finds the others at runtime." />
+          <SectionHead eyebrow="In practice" title="Two addons, one typed API." sub="Export an API from one addon, import it in another, and show the result in a compiled screen." />
           <ol className={styles.steps}>
             {TOUR.map((t, i) => (
               <li key={t.id} className={clsx(styles.step, t.id === active && styles.stepOn)}>
@@ -185,7 +175,7 @@ export function CodeTour(): ReactNode {
               </li>
             ))}
           </ol>
-          <Button variant="accentSoft" iconRight="arrow-right" href="/docs/server/installation#getting-two-addons-talking">
+          <Button variant="accentSoft" iconRight="arrow-right" href="/docs/server/installation#import-an-addon-api">
             Read the walkthrough
           </Button>
         </div>

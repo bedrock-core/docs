@@ -15,19 +15,13 @@ description: "@bedrock-core/i18n is the localization layer for Minecraft Bedrock
 
 ## What is @bedrock-core/i18n?
 
-It is the runtime half of a two-part system. The build half is the [`i18n` builder stage](/docs/builder/guides/stages#translations), which turns `packs/BP/i18n/<locale>.ts` modules into `.lang` files, a runtime bundle and the types this package's API infers from.
+The runtime creates typed translation verbs directly from locale objects or a prepared bundle. The optional [`i18n` Builder stage](/docs/builder/guides/stages#translations) generates client `.lang` files, compiles locale data and supplies the owning namespace plus library/vanilla resource declarations.
 
-The conventions are i18next's — `{{var}}` interpolation, `_one`/`_other` plural suffixes, the selector call shape — so existing knowledge transfers. Nothing from i18next ships in the script bundle: every locale rides statically in one generated bundle.
+The conventions are i18next's — `{{var}}` interpolation, `_one`/`_other` plural suffixes, the selector call shape — so existing knowledge transfers. The implementation uses its own locale data and interpolation helpers.
 
 ## Install
 
-Every addon already depends on `@bedrock-core/server`, which carries it at its own subpath — nothing extra to install:
-
-```tsx
-import { createI18n } from '@bedrock-core/server/i18n';
-```
-
-A library that does not depend on the meta package adds it directly:
+Add the standalone package to the addon or library that uses it:
 
 <Install pkg="@bedrock-core/i18n" />
 
@@ -35,21 +29,34 @@ A library that does not depend on the meta package adds it directly:
 import { createI18n } from '@bedrock-core/i18n';
 ```
 
-Both entries export exactly the same surface — `@bedrock-core/server/i18n` is a one-line re-export of `@bedrock-core/i18n`. The rest of this section writes `@bedrock-core/i18n`; substitute the meta path if you prefer.
-
 ## Setup
 
-Create an instance from the owning pack's generated bundle:
+Create the shared instance in the owning pack's `i18n/index.ts`:
 
 ```ts
-// BP/scripts/i18n.ts
-import bundle from '@bedrock-core/generated/i18n/gameplay';
+// packs/BP/i18n/index.ts
 import { createI18n } from '@bedrock-core/i18n';
+import en_US from './en_US';
+import es_ES from './es_ES';
 
-export const i18n = createI18n(bundle);
+export const i18n = createI18n({ en_US, es_ES });
 ```
 
-That is the whole setup. Key paths, interpolation variables and plural forms are all inferred from the bundle's type — no module augmentation, no manual type imports. Replace `gameplay` with the owning pack ID. Include `.bedrock-core/generated/i18n/**/*.d.ts` in tsconfig after the first build; the [bundler stage](/docs/builder/guides/stages#script-bundling) resolves generated imports automatically.
+Key paths, interpolation variables and plural forms are inferred from the locale objects. Builder reads this entry, compiles client and server translations, and binds the owning manifest's namespace.
+
+Outside Builder, provide the namespace explicitly:
+
+```ts
+import { createI18n } from '@bedrock-core/i18n';
+
+const i18n = createI18n({
+  en_US: { shop: { title: 'Shop' } },
+  es_ES: { shop: { title: 'Tienda' } },
+}, { namespace: 'studio_shop' });
+const title = i18n.forLocale('en_US').t($ => $.shop.title);
+```
+
+Server-side lookup needs no compilation. Client-facing `key()` and `raw()` calls still require matching language entries in the resource pack; Builder generates those entries from the same locale objects.
 
 `createI18n` also registers this instance as the addon's default translation source, which is what lets [`Text`](/docs/ui/components/Text) measure localized children with no further wiring.
 
@@ -59,7 +66,7 @@ That is the whole setup. Key paths, interpolation variables and plural forms are
 - **Typed everything.** Key paths, required interpolation variables and plural forms all come from the bundle's inferred type — an unknown path or a missing argument is a compile error, not a blank string in game.
 - **Plurals without `Intl`.** A built-in CLDR rule table picks `_one` / `_few` / `_other` per locale, since Bedrock's script engine has no `Intl.PluralRules`.
 - **One `DisplayText` channel.** [`Text`](/docs/ui/components/Text) children, [`Header`](/docs/ore-styled/Header) and [`MenuRow`](/docs/ore-styled/MenuRow) labels, and registry display fields all accept the same `string | RawMessage` union, resolved lazily by whichever resolver is active.
-- **Cross-addon sharing.** `core.translations.provide(bundle)` publishes a bundle; `core.translations.of(addonId)` and `.forPlayer(player)` read across every published addon's strings — see [Cross-addon sharing](./api.md#cross-addon-sharing).
+- **Cross-addon sharing.** Core publishes an available default bundle independently of optional readers. Install `registerTranslations()` to read compatible foreign bundles and create shared resolvers; publisher-only updates use `publishTranslations` — see [Cross-addon sharing](./api.md#cross-addon-sharing).
 
 ## Next steps
 

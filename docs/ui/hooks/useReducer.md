@@ -10,30 +10,33 @@ Manage complex state logic with a reducer function.
 
 ```tsx
 import { useReducer } from '@bedrock-core/ui';
+import type { Immutable, ReducerSlot } from '@bedrock-core/ui';
 ```
 
 ## Signature
 
 ```tsx
 function useReducer<S, A>(
-  reducer: (state: S, action: A) => S,
+  reducer: (state: Immutable<S>, action: A) => S,
   initialState: S
-): [S, (action: A) => void]
+): ReducerSlot<S, A>
 ```
 
 ### Parameters
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `reducer` | `(state: S, action: A) => S` | Function that takes current state and an action, returns new state |
+| `reducer` | `(state: Immutable<S>, action: A) => S` | Function that takes a deeply read-only state view and an action, then returns a replacement |
 | `initialState` | `S` | The initial state value |
 
 ### Returns
 
 An array with two elements:
 
-1. **Current state** (`S`) - The current state value
+1. **Current state** (`Immutable<S>`) — A deeply read-only view of the state in TypeScript
 2. **Dispatch function** (`(action: A) => void`) - Function to dispatch actions
+
+The dispatch function keeps the same identity across renders of a mounted component. Each action applies the latest reducer to the current state. Dispatches retained after unmount are ignored without calling the reducer.
 
 ## Usage
 
@@ -44,7 +47,7 @@ interface State {
 
 type Action = { type: 'increment' } | { type: 'decrement' } | { type: 'reset' };
 
-function reducer(state: State, action: Action): State {
+function reducer(state: Immutable<State>, action: Action): State {
   switch (action.type) {
     case 'increment':
       return { count: state.count + 1 };
@@ -84,61 +87,25 @@ function Counter() {
 ### Todo list
 
 ```tsx
-interface Todo {
-  id: number;
-  text: string;
-  completed: boolean;
-}
-
-interface State {
-  todos: Todo[];
-  nextId: number;
-}
-
-type Action =
+type TodoAction =
   | { type: 'add'; text: string }
-  | { type: 'toggle'; id: number }
-  | { type: 'delete'; id: number }
   | { type: 'clear' };
 
-function todoReducer(state: State, action: Action): State {
-  switch (action.type) {
-    case 'add':
-      return {
-        ...state,
-        todos: [...state.todos, { id: state.nextId, text: action.text, completed: false }],
-        nextId: state.nextId + 1,
-      };
-    case 'toggle':
-      return {
-        ...state,
-        todos: state.todos.map(todo =>
-          todo.id === action.id ? { ...todo, completed: !todo.completed } : todo
-        ),
-      };
-    case 'delete':
-      return {
-        ...state,
-        todos: state.todos.filter(todo => todo.id !== action.id),
-      };
-    case 'clear':
-      return { todos: [], nextId: 1 };
-    default:
-      return state;
-  }
+function todoReducer(state: Immutable<string[]>, action: TodoAction): string[] {
+  return action.type === 'clear' ? [] : [...state, action.text];
 }
+```
 
+```tsx
 function TodoApp() {
-  const [state, dispatch] = useReducer(todoReducer, { todos: [], nextId: 1 });
+  const [todos, dispatch] = useReducer(todoReducer, []);
 
   return (
     <Panel padding={10} gap={8}>
-      <Button onPress={() => dispatch({ type: 'add', text: 'New task' })}>
+      <Button enabled={todos.length < 5} onPress={() => dispatch({ type: 'add', text: 'New task' })}>
         <Text>{'Add Todo'}</Text>
       </Button>
-      {state.todos.map(todo => (
-        <Text key={todo.id}>{`${todo.completed ? '✓' : '○'} ${todo.text}`}</Text>
-      ))}
+      <List max={5} items={todos} row={todo => <Text width={160}>{todo ?? ''}</Text>} />
       <Button onPress={() => dispatch({ type: 'clear' })}>
         <Text>{'Clear All'}</Text>
       </Button>
@@ -146,3 +113,5 @@ function TodoApp() {
   );
 }
 ```
+
+[`List`](../components/List.md) reserves the row capacity required by a compiled screen. The reducer returns new arrays; the read-only state passed into it is never mutated.

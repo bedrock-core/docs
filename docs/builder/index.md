@@ -12,7 +12,7 @@ A project can contain one resource pack, one behavior pack or any combination of
 
 ## Install
 
-Use Node.js 22.18 or newer:
+Use Node.js 26.13.0 or newer.
 
 <Install pkg="@bedrock-core/builder" dev />
 

@@ -82,6 +82,21 @@ const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
 
 The main compiler entry point re-exports the same constants and metadata types.
 
+## Editor schema
+
+Use [test-metadata.schema.json](https://bedrock-core.drav.dev/schemas/ui-compiler/beta/test-metadata.schema.json) to inspect generated metadata with editor validation. Associate it in VS Code without modifying the generated manifest:
+
+```json title=".vscode/settings.json"
+{
+  "json.schemas": [{
+    "fileMatch": ["**/bedrock-core/test-metadata.json"],
+    "url": "https://bedrock-core.drav.dev/schemas/ui-compiler/beta/test-metadata.schema.json"
+  }]
+}
+```
+
+The beta URL follows current compiler sources. Stable snapshots begin at `1.0.0` under `/schemas/ui-compiler/<version>/test-metadata.schema.json`. For a local install, `url` can point to `./node_modules/@bedrock-core/ui-compiler/schemas/test-metadata.schema.json`, relative to the workspace root. [JSON schemas](/docs/introduction/schemas) describes version selection. Schema validation checks the metadata contract; it does not verify client rendering or input.
+
 ## Manifest fields
 
 | Field | Meaning |
@@ -99,10 +114,16 @@ document root, with array indexes encoded as strings. Shared definitions can
 have distinct inline instance paths. Generated node names and paths describe
 this build; use authored test IDs as identities across builds.
 
+`source` is a project-relative module path with forward slashes, or the configured package specifier for a library screen. For shaped app screens, it identifies the manifest script entry used to read the addon registration. Generated shape intermediates are not source identities.
+
 Name kinds distinguish literal text, translated keys, bound values, and authored
 declarations. `testName` and styled field captions produce `declared` names.
 All names are compiler declarations; an assertion about visible text needs
 an independent client observation.
+
+Button captions include text inside nested layout and component wrappers. Literal parts combine into one name; a single translated key keeps its `translated` kind. Mixed literal and translated parts require an explicit `testName`. A caption that changes across compiled button faces has a `bound` name containing its initial value. `Form.Button` labels retain their literal or translated kind, including the default localized caption.
+
+Fixed-capacity list rows have separate compiled paths, including slots hidden by the initial row count. These paths identify compiled slots; tools must independently determine which runtime item occupies a slot.
 
 `interaction` identifies a concrete form button or native modal mechanism.
 It does not guarantee that a tool supports an action, that a control is visible
@@ -112,6 +133,8 @@ supported instance use `unsupported`. Dynamic factories and grids do not imply
 stable runtime instance identities.
 
 ## Consume metadata
+
+Builder refreshes the file list and SHA-256 hashes after all plugin hooks and source exclusions, before final validation and export. Added UI JSON files are included, removed files are omitted, and whitespace changes affect their hashes. Plugin-added fields in the sidecar are retained. Final-artifact hashes are refreshed on cached builds as well.
 
 Tools validate the supported schema version and file hashes before using property
 paths. Resolve only within the selected resource pack and the matching generated

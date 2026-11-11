@@ -5,7 +5,10 @@
 	"scripts": {
 		"docusaurus": "docusaurus",
 		"start": "docusaurus start",
-		"build": "docusaurus build",
+		"build": "node scripts/build-schemas.mjs && docusaurus build",
+		"schemas:build": "node scripts/build-schemas.mjs",
+		"schemas:check": "node scripts/check-schema-site.mjs build",
+		"test:schemas": "node --test scripts/schema-catalog.test.mjs",
 		"swizzle": "docusaurus swizzle",
 		"deploy": "docusaurus deploy",
 		"clear": "docusaurus clear",
@@ -33,6 +36,7 @@
 		"@docusaurus/module-type-aliases": "^3.10.2",
 		"@docusaurus/tsconfig": "^3.10.2",
 		"@docusaurus/types": "^3.10.2",
+		"ajv": "^8.17.1",
 		"docusaurus-plugin-llms": "^0.4.0",
 		"typescript": "~6.0.3"
 	},

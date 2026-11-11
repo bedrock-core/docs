@@ -10,7 +10,8 @@ Create a JavaScript or TypeScript project with the packs and tools you need.
 
 ## Create a project
 
-Use Node.js 22.18 or newer:
+Use Node.js 26.13.0 or newer. For Yarn or pnpm, install Corepack with
+`npm install --global corepack` and run `corepack enable`.
 
 <Exec cmd="@bedrock-core/cli my-project" />
 
@@ -90,10 +91,12 @@ Resource-only projects have no GameTest registration; add a behavior pack test h
 | `config.json` | Project metadata, pack paths, profiles and exports |
 | `package.json` | Dependencies, project version and commands |
 | `packs/` | Authored packs; each has its own manifest |
+| `packs/BP/ui/` | Full starter's authored screens, components and UI helpers |
+| `packs/BP/i18n/index.ts` | Full starter's shared translation instance beside its locale modules |
 | `bds-runner.json` | Pinned headless server |
 | `.bedrock-core/` | Generated editor declarations and local build cache |
 
-The full starter demonstrates [JSON generation](/docs/builder/guides/generating-json), [translations](/docs/i18n/authoring), [guides](/docs/guides/authoring) and [navigation](/docs/navigation/guides/getting-started). Keep the features your project needs.
+The full starter demonstrates [JSON generation](/docs/builder/guides/generating-json), [translations](/docs/i18n/authoring), [guides](/docs/guides/authoring) and [navigation](/docs/navigation/guides/getting-started). Keep the features your project needs. [Editor schemas](/docs/builder/guides/configuration#editor-schemas) covers schema URLs and local references for project configuration and stage settings.
 
 ## Command options
 

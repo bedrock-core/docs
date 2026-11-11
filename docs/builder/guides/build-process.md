@@ -18,7 +18,7 @@ Builder reads `config.json` and selects the named profile. The profile supplies 
 
 ## Temporary workspace
 
-Every build creates a fresh `bedrock-core-build-<id>` directory in the operating system's temporary directory, normally `%TEMP%` on Windows. The project is copied into its `project` folder, preserving source paths:
+Every build creates a fresh `bedrock-core-build-<id>` directory in the operating system's temporary directory, normally `%TEMP%` on Windows. Selected [staging inputs](./configuration.md#staging-inputs) are copied into its `project` folder, preserving source paths:
 
 ```text
 bedrock-core-build-<id>/
@@ -30,19 +30,29 @@ bedrock-core-build-<id>/
   generated/
 ```
 
-Pack names and paths come from `config.json`; `packs/BP` and `packs/RP` are examples. Export destinations, `.git`, `node_modules` and `.bedrock-core` are excluded from the copy. Installed project dependencies remain available to build tools.
+Pack names and paths come from `config.json`; `packs/BP` and `packs/RP` are examples. Shared imports and explicit staging inputs retain their project-relative locations. Unrelated directories, export destinations, `.git`, `node_modules` and `.bedrock-core` are excluded from the copy. Installed project dependencies remain available to build tools.
 
 Stages and module plugins edit the copied files. `context.stagedRoot` points to `project`, `context.packs` contains the copied pack directories, and `context.generatedDir` points to `generated` for intermediate files. Ordinary build edits leave authored pack files intact.
 
 ## Pipeline order
 
-1. **Prepare** copies the project into the workspace, then runs steps placed after `prepare`.
+1. **Prepare** copies selected project inputs into the workspace, then runs steps placed after `prepare`.
 2. **Transform** runs the selected built-in stages in order: manifest, generator, guides, i18n, UI compiler and bundler. Plugin steps run at their configured before or after boundaries. Each operation finishes before the next starts, so later operations see earlier file edits.
 3. **Validate** checks registered artifacts, manifests and pack JSON after the last modifying step, including steps placed before `export`.
 4. **Export** publishes each staged pack to the destination configured for its ID. Intermediate files outside pack directories are not exported.
 5. **Clean up** removes the temporary workspace when the build finishes or fails. A failed transformation or validation leaves previous exports intact.
 
 Automatic stage detection reads the current staged files after that stage's before hooks. A plugin can therefore generate an input that a later stage discovers. [Stages](./stages.md) describes each transformation.
+
+## Pack publication
+
+Builder locks each pack and API-package destination before preparing the build. Locks live under `bedrock-core-export-locks` in the operating system's temporary directory, keyed by the absolute destination path. Each lock records the owning process ID and destination. Builds targeting the same directory cannot publish concurrently.
+
+Publication prepares snapshots of all new and existing outputs before changing any destination. It updates changed files in place, leaves identical files untouched and removes stale files. Existing pack root directories remain in place. Locks, candidate snapshots and rollback copies stay outside the exported pack folders.
+
+If publication fails or is canceled, Builder restores the previous output contents. If restoration also fails, the error identifies a retained temporary directory containing recovery snapshots. Normal completion removes the snapshots and releases the locks.
+
+Files and packs update sequentially, so a running reader can observe an intermediate state. Reload or restart the consuming application after a successful build when it needs to read the complete new output.
 
 ## Plugin file access
 

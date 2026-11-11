@@ -8,7 +8,9 @@ Run the project's builder profile after installing its locked dependencies.
 
 ## Install and build
 
-Use Node.js 22.18 or newer and the package manager recorded by the project:
+Use Node.js 26.13.0 or newer and the package manager recorded by the project.
+For Yarn or pnpm via Corepack, install Corepack with `npm install --global corepack`
+and run `corepack enable` before installing dependencies.
 
 <PackageCommands
   npm={`npm ci

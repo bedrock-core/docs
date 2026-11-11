@@ -5,7 +5,7 @@ description: "The two commands the config app registers under your namespace, wh
 
 # Commands
 
-Every command lives under **your addon's own namespace**: `core.id`, which is `<creator>_<pack>`, for example `bt_gc_graves`.
+Every Config command uses **your addon's authored namespace**. `core.id` reads the `namespace` declared in the owning behavior pack's `manifest.json`, for example `studio_shop`. See [Addon manifests](/docs/builder/guides/addon-manifests).
 
 | Command | Who | What |
 | --- | --- | --- |
@@ -87,8 +87,8 @@ The screens are more forgiving: a number typed into a slider is **clamped** into
 
 ## Your own commands under the same namespace
 
-:::warning One addon, one namespace
-Every other command your addon registers must use `core.id` too. Minecraft allows a pack exactly one namespace, and the config app has already spent yours on `:config`, `:configat` and their enums. A command registered under a different prefix is your addon claiming a second namespace, which is not yours to claim.
+:::note Share the addon namespace
+Use `core.id` for your own commands and enums so they share the manifest's namespace with Config, discovery and persistence. Namespacing both commands and enums keeps independently built addons from claiming the same names.
 :::
 
 Read it once, at the top of your startup handler, and build every name from it:
@@ -98,14 +98,15 @@ import { system, CommandPermissionLevel } from '@minecraft/server';
 import { core } from '@bedrock-core/server';
 import { registerConfig } from '@bedrock-core/config';
 import { configDef } from './config';
+import manifest from '../manifest.json';
 
 core.register({
-  manifest: { creator: 'drav0011', pack: 'shop', packName: 'drav0011.shop.name', version: '1.0.0' },
+  manifest,
   config: registerConfig(configDef),
 });
 
 system.beforeEvents.startup.subscribe((ev) => {
-  const ns = core.id;                     // 'drav0011_shop' — never hardcode it
+  const ns = core.id;
 
   ev.customCommandRegistry.registerEnum(`${ns}:shopaction`, ['buy', 'sell']);
   ev.customCommandRegistry.registerCommand(
@@ -122,23 +123,24 @@ system.beforeEvents.startup.subscribe((ev) => {
 
 Three things that template gets right, and are worth copying:
 
-- **`const ns = core.id`, not a string literal.** Rename the pack and every command follows; a literal silently keeps the old prefix and starts colliding with whatever else claimed it.
+- **Read `core.id`.** Display-name changes leave the namespace unchanged. Command names follow the authored namespace; keep it stable after release.
 - **The description leads with the namespace.** Same reason as the built-in commands: the first pack to register `shop` also gets plain `/shop`, with no way to opt out and no way to detect it. The description is the only place a player can see which addon answered.
 - **Enums are namespaced too.** `registerEnum('shopaction', …)` is a world-wide name; two addons doing that is a hard failure at startup.
 
 ## Changing your namespace
 
-The namespace is not configurable on its own. It is derived, `${creator}_${pack}`, so you change it by changing those two fields in `core.register()`:
+Set the top-level `namespace` in the owning manifest. It is independent of display names, author names and package names:
 
-```ts
-core.register({ manifest: { creator: 'drav0011', pack: 'shop', /* ... */ } });   // drav0011_shop
-core.register({ manifest: { creator: 'dv',       pack: 'market', /* ... */ } }); // dv_market
+```json title="packs/BP/manifest.json (fragment)"
+{
+  "namespace": "studio_market"
+}
 ```
 
-Both halves must match `/^[a-z0-9_]+$/`: lowercase letters, digits and underscores. The convention is creator-then-pack (`bt_gc_graves` is Bedrock Tweaks, gameplay changes, graves), and shorter is better: the namespace is typed in front of every command.
+The namespace uses lowercase letters, digits and underscores; `minecraft` is reserved. Keep the remaining native manifest fields alongside this fragment and import the complete manifest when registering the addon.
 
 :::danger Changing it after release orphans data
-The namespace is the addon's identity **everywhere**: its sync transport id, its [shared](/docs/server/api/shared) keys, its config storage, its guide, and the id peers name in `dependencies`. Changing it on a live world is a rename with no migration: existing settings and state stay filed under the old namespace and the addon comes up empty. Pick it before you ship, and keep the Minecraft pack namespace in your BP/RP identical to it.
+The namespace identifies its sync transport, [public addon API](/docs/server/guides/public-api), configuration, guides and Core dependency addresses. Changing it selects a different identity: existing settings and state remain under the old namespace. Keep it stable across releases and use the same namespace for the owning BP and linked RP.
 :::
 
 ## Turning the commands off
@@ -160,7 +162,7 @@ world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
 });
 ```
 
-The screens stay fully available. `config.open(player, target?)` is the same funnel the commands go through, permission clamp included, and the target names where to land: another `addonId`, a `scope`, and a `scopeId` to open straight into one entity's settings. It frees the two names, not the namespace: your own commands still belong under `core.id`.
+The screens stay available. `config.open(player, target?)` uses the commands' permission checks, and the target selects another `addonId`, a `scope`, or a `scopeId` for one entity's settings. Your own commands can continue to use `core.id`.
 
 `open` returns a `Promise<void>` that settles once the screen is handed to the renderer. From a ui-runtime presser, **return it** so the handoff lands inside the press's transaction, flash-free and with no `useExit` call, because the renderer [swaps the running app out itself](/docs/ui/guides/state#one-ui-slot-per-player). Outside a presser, `void config.open(...)` is fine: the promise never rejects.
 

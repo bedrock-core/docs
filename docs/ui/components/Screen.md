@@ -13,7 +13,7 @@ import { Screen } from '@bedrock-core/ui';
 
 ## Usage
 
-```tsx title="packs/BP/scripts/players.screen.tsx"
+```tsx title="packs/BP/ui/players.screen.tsx"
 export default function Players(): JSX.Element {
   return (
     <Screen>
@@ -70,7 +70,7 @@ A page drawn into an area another screen leaves is still a screen of its own, so
 export default function FrameworkPage(): JSX.Element {
   return (
     <Screen>
-      <AddonPage addon={{ packName: 'My addon', version: '1.0.0', creator: 'me' }} />
+      <AddonPage addon={{ namespace: 'my_addon', packName: 'My addon', version: '1.0.0', authors: ['Me'] }} />
     </Screen>
   );
 }
@@ -78,4 +78,4 @@ export default function FrameworkPage(): JSX.Element {
 
 ## Notes
 
-A screen file is a `*.screen.tsx` under `BP/scripts` with a default export. That is what the [`ui-compiler` stage](/docs/builder/guides/stages#ui-compilation) compiles, and the filename without the suffix is the screen's [key](/docs/navigation/references).
+A screen file is a `*.screen.tsx` under `BP/ui` with a default export. The [`ui-compiler` stage](/docs/builder/guides/stages#ui-compilation) also discovers screens under `BP/scripts`. The filename without the suffix is the screen's [key](/docs/navigation/references).

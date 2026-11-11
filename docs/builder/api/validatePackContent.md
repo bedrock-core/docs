@@ -1,10 +1,10 @@
 ---
 sidebar_position: 39
-description: "Validate every JSON document; catalog matches additionally receive schema checks."
+description: "Check pack JSON syntax and configure how content schema violations are handled."
 ---
 # validatePackContent
 
-Validate every JSON document; catalog matches additionally receive schema checks.
+Check pack JSON syntax and apply catalog schemas according to the validation mode.
 
 ## Import
 
@@ -26,7 +26,7 @@ function validatePackContent(options: ContentValidationOptions): Promise<Content
 
 ## Returns
 
-Schema catalog version and per-file coverage; invalid documents throw ContentValidationError.
+The result contains per-file coverage and diagnostics. `mode` defaults to `warn`, which returns schema diagnostics and still throws `ContentValidationError` on syntax errors. Set `strict` to throw on schema violations too. `skip` checks syntax only and returns an empty `schemaVersion`.
 
 ## Usage
 

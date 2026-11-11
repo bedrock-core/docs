@@ -6,6 +6,7 @@
     "ignoreDeprecations": "6.0"
   },
   "exclude": [
+    ".schema-sources",
     ".docusaurus",
     "build"
   ]

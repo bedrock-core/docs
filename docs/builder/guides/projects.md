@@ -54,36 +54,26 @@ Packs can belong to the same addon or be independent outputs. Builder does not p
 
 ## Link packs that belong together
 
-Builder supports an optional `pack` shorthand for dependencies between packs in the same project. This is a Builder extension used in source manifests. Minecraft reads the [native dependency format](https://learn.microsoft.com/minecraft/creator/reference/content/addonsreference/packmanifest?view=minecraft-bedrock-stable#dependencies), which identifies packs by UUID and version.
+Give a behavior/resource pair the same manifest namespace. Link the behavior pack to its resource pack using that namespace:
 
-In your existing `packs/gameplay/manifest.json`, add the entry to the top-level `dependencies` array, alongside `header` and `modules`. This fragment shows only that section; keep the rest of your manifest:
-
-```json title="packs/gameplay/manifest.json (source fragment)"
+```json title="packs/gameplay/manifest.json (fragment)"
 {
-  "dependencies": [
-    { "pack": "textures" }
-  ]
+  "namespace": "studio_example",
+  "dependencies": [{ "namespace": "studio_example" }]
 }
 ```
 
-`textures` is the ID from `config.json`'s `packs` map above. Builder reads that pack's manifest and replaces the shorthand with its header UUID and version in the exported manifest. Your authored manifest keeps the shorthand.
+Builder resolves the shared namespace to the paired pack's UUID/version. The resource pack can reference the behavior pack with the same form. Pair links stay native and create no Core self-dependency. Two behavior packs cannot share a namespace. Explicit versions must match the target's resolved header. Reciprocal BP/RP requirements do not reorder the stage pipeline. Native UUID references remain supported; external UUID requirements include their version.
 
-For example, if the texture pack's header UUID is `230ec717-a663-44e4-8fb4-b4a3c6ec7ad3` and its version is `1.0.0`, the exported gameplay manifest contains:
+To require another configured scripted addon, use its manifest namespace:
 
-```json title="build/gameplay/manifest.json (exported fragment)"
-{
-  "dependencies": [
-    {
-      "uuid": "230ec717-a663-44e4-8fb4-b4a3c6ec7ad3",
-      "version": "1.0.0"
-    }
-  ]
-}
+```json title="manifest.json (fragment)"
+{ "dependencies": [{ "namespace": "studio_library" }] }
 ```
 
-The shorthand saves copying local pack UUIDs and keeping dependency versions in sync. Standard UUID dependencies also work for local packs; Builder recognizes configured packs by their header UUIDs. Use UUID dependencies for external packs and `module_name` dependencies for Minecraft scripting APIs.
+Builder resolves the addon's UUID and version while retaining its namespace for Core discovery between scripted addons. A namespace with only a resource pack selects that resource pack as a native requirement. The `packs` map identifies build inputs and destinations; it does not define addon identities.
 
-Features that write both runtime and client resources use these relationships. If an owner has several candidate resource dependencies, choose its `owner` and `resourcePack` in that stage's settings. Unrelated packs remain independent.
+Scripting API packages use `{ "module_name": "@minecraft/server" }`. Minecraft APIs keep native module fields with the inferred version; addon-package references become UUID/version requirements and retain their Core namespace in script imports. Required and optional declarations share the same forms; optional entries add no native load requirement. See [addon manifests](./addon-manifests.md).
 
 ## Export complete builds
 

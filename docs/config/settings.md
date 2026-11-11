@@ -7,7 +7,7 @@ description: "The settings subsystem: a declarative schema in three scopes, type
 
 `@bedrock-core/config/server` turns a declarative schema into typed, persisted settings. It is the subsystem behind the `registerConfig` field of the [config app](/docs/config). An addon declares its schema once; the runtime handles storage and change notification.
 
-Underneath, config is three [`core.db`](/docs/server/api/db) collections with a form on top: one document for the world, one per dimension, one per player, each nested exactly as the schema is and holding only what differs from the defaults. Config is local to the addon that declares it: nothing about it is served or announced.
+Underneath, config is three [`@bedrock-core/db`](/docs/db) collections in a library-owned database with a form on top: one document for the world, one per dimension, one per player, each nested exactly as the schema is and holding only what differs from the defaults. Config is local to the addon that declares it: nothing about it is served or announced.
 
 ## Import
 
@@ -78,7 +78,7 @@ const configDef = {
 export type ShopConfigDef = typeof configDef;
 
 const { config } = core.register({
-  manifest: { creator: 'drav0011', pack: 'shop', packName: 'Shop', version: '1.0.0' },
+  manifest: { namespace: 'drav0011_shop', packName: 'Shop', version: '1.0.0' },
   config: registerConfig(configDef),
 });
 ```
@@ -301,6 +301,13 @@ config.player.for(player).allowGifts.subscribe((next, prev) => { ... });
 
 Every `subscribe` returns an unsubscribe function. A node is a `ReadonlyObservable`, so `computed`, `effect`, `useObservable` and `toNative` from [`@bedrock-core/observable`](/docs/observable) take it as it is.
 
+Unsubscribe functions are safe to call more than once. Stopping the runtime or its
+`ConfigService` releases all config listeners and cancels a pending startup read.
+Forgetting a dimension or player scope also releases that tree's listeners; player
+leave does this automatically. Subscribe on a fresh `for(target)` tree to observe
+that target again. Subscriptions on stopped services and forgotten trees are
+inactive.
+
 ## Timing
 
 Dynamic properties are unreadable during early execution, so the tree answers with the schema defaults until one tick after registration, when the documents are read. What that means for your code:
@@ -318,17 +325,15 @@ config.server.pricing.taxRate.subscribe((next) => { applyTax(next); });
 
 ## Other addons
 
-Another addon cannot read or write your settings on its own, and a [`config.open()`](/docs/config/api) or command naming another addon hands the screens to that addon's realm, which draws its own. An addon that wants a setting seen or changed from elsewhere puts it on a channel itself: a [shared key](/docs/server/api/shared) for a value every realm should have, or an [RPC method](/docs/sync/rpc) with [`authorize`](/docs/server/api/authorize) in front of it:
+Config storage and mutations belong to the addon that declares them. Export a read-only observable view or an authorized async operation through a [public addon API](/docs/server/guides/public-api):
 
 ```ts
-core.rpc.serve<ShopApi>({
-  setTaxRate: ({ taxRate, actorId }) => {
-    authorize({ world: true }, actorId, 'write');
-    config.server.pricing.taxRate.set(taxRate);
+export async function setTaxRate(taxRate: number, actorId?: string): Promise<number> {
+  authorize({ world: true }, actorId, 'write');
+  config.server.pricing.taxRate.set(taxRate);
 
-    return config.server.pricing.taxRate.get();
-  },
-});
+  return config.server.pricing.taxRate.get();
+}
 ```
 
 See [sharing data between addons](/docs/server/guides/channels) for which channel carries what.

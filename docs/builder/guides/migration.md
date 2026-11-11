@@ -8,7 +8,7 @@ Convert a Regolith project's configuration into builder profiles, built-in stage
 
 ## Preview the conversion
 
-Use Node 22.18 or newer and install the builder as described in the [overview](../index.md#install). Run the command from the project containing `config.json`:
+Use Node.js 26.13.0 or newer and install the builder as described in the [overview](../index.md#install). Run the command from the project containing `config.json`:
 
 <PackageCommands
   npm={`npx bc-builder migrate config.json
@@ -42,7 +42,7 @@ Supported @bedrock-core wrappers are recognized by verified repository identity 
 
 The file-based command requires source packs inside the project, valid v3 manifests, and unique pack and module UUIDs. Manifest modules determine behavior/resource classification, including arbitrary pack IDs. See [Microsoft's manifest reference](https://learn.microsoft.com/minecraft/creator/reference/content/addonsreference/packmanifest?view=minecraft-bedrock-stable) for manifest fields.
 
-When `targetVersion` is absent, the command can infer it if the available manifest `min_engine_version` strings agree. Otherwise, supply `--target-version`. Namespace can be inferred from agreeing stage settings; otherwise, supply `--namespace`. Existing `bedrockCore` configuration is not replaced. Unrelated metadata is preserved, and the conversion omits an implicit Bedrock project `type`.
+When `targetVersion` is absent, the command can infer it if the available manifest `min_engine_version` strings agree. Otherwise, supply `--target-version`. Declare namespaces in the owning manifests; conversion reports namespace values that need review and keeps them out of Builder configuration. Existing `bedrockCore` configuration is not replaced. Unrelated metadata is preserved, and the conversion omits an implicit Bedrock project `type`.
 
 ## Select profiles and destinations
 
@@ -69,7 +69,6 @@ Destinations cannot overlap source packs, one another, the project root or prote
 | Option | Purpose |
 | --- | --- |
 | `--profile name` | Select a profile; repeatable, with all profiles selected by default |
-| `--namespace value` | Supply the intended project namespace |
 | `--target-version value` | Supply the intended Minecraft target version |
 | `--export profile:pack=path` | Replace a profile's export map; repeat for every pack |
 | `--filter id=stage` | Declare a verified equivalent for a local filter or fork; accepts `core`, `manifest`, `generator`, `guides`, `i18n`, `ui-compiler` or `bundler` |
@@ -115,7 +114,7 @@ Include the declarations needed by the project in its TypeScript configuration:
 | Translations | `.bedrock-core/generated/i18n` |
 | UI screen keys | `.bedrock-core/generated/ui` |
 
-Generated guide and translation runtime imports use `@bedrock-core/generated/guides` and `@bedrock-core/generated/i18n`. Builder resolves these imports from their producing stages. Use the configured generator declaration path when it differs from the default.
+Generated guides use `@bedrock-core/generated/guides`. Translations use an authored `createI18n({ en_US, es_ES })` instance in `i18n/index.ts`; Builder compiles its runtime data internally. Use the configured generator declaration path when it differs from the default.
 
 ## Limits
 

@@ -3,11 +3,21 @@ import { Badge } from '../ds';
 
 const ORG = 'bedrock-core';
 const PACKAGES = [
-  'server', 'server-runtime', 'sync', 'ui', 'ui-runtime', 'ore-styled', 'navigation',
-  'flexbox', 'i18n', 'guides', 'config', 'cli',
+  // Server
+  'server', 'server-runtime', 'sync', 'observable', 'i18n', 'db',
+  // UI
+  'ui', 'ui-runtime', 'ui-compiler', 'ore-styled', 'navigation', 'flexbox',
+  // Apps
+  'catalog', 'guides', 'config',
+  // Builder
+  'builder', 'builder-plugin', 'builder-manifest', 'builder-bundler',
+  'builder-generator', 'builder-i18n', 'builder-guides', 'builder-ui',
+  'builder-validation', 'cli',
+  // BDS Runner
+  'bds-runner',
 ];
 const FIRST_PUBLISH = '2025-01-01';
-const CACHE = 'bedrock-core:stats:v2';
+const CACHE = 'bedrock-core:stats:v3';
 
 interface Stats {
   stars?: number;
@@ -49,7 +59,7 @@ async function totalDownloads(): Promise<number> {
   return counts.reduce((a, b) => a + b, 0);
 }
 
-/** Live counters under the wordmark: stars across the org, all-time npm downloads, package count. */
+/** Live counters under the wordmark: stars across the org and all-time npm downloads. */
 export default function Stats(): ReactNode {
   const [stats, setStats] = useState<Stats>({});
 

@@ -25,7 +25,11 @@ A failed check stops the build with the compiler's own message, which the [`ui-c
 | Host | A screen naming an entity or block that has no definition under `BP/entities` or `BP/blocks`; two screens naming the same host |
 | Block capacity | A block-hosted screen needing more than 54 container slots |
 | Crafting table | A block-hosted screen naming a block that declares `minecraft:crafting_table` |
-| Namespace | No `namespace` setting and no `manifest: { creator, pack }` in the register call |
+| Namespace | No valid namespace on the owning behavior pack's authored manifest |
 | Import time | A module that reaches for the game while being evaluated |
 
 An entry that throws on the way to its `core.register()` call is a warning, not a failure: the addon gets none of the screens that follow from declaring, and the reason is printed rather than leaving a pack that builds clean with none of its app screens in it.
+
+## Live text width warnings
+
+A probed text value that needs more width than its compiled box produces guidance rather than stopping the build. The diagnostic includes the label's `testId` or initial text and the measured widths. Reserve enough space with `width` or `minWidth`; `maxLength` limits literal text length without reserving layout width. See [Live text and layout space](./screens.md#live-text-and-layout-space).

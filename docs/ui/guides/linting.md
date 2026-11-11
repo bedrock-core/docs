@@ -99,7 +99,7 @@ export function useConnection(source: { connect(): () => void }): void {
 }
 ```
 
-`useRef` and `useRenderOwner` return stable handles. Core recreates state setters and reducer dispatch functions, so include them when an effect captures them. Create a fresh state value rather than mutating a state object or collection.
+`useRef` and `useRenderOwner` return stable handles. State setters and reducer dispatch functions keep the same identity for each mounted component instance. The dependency rule requires captured setters and dispatch functions in explicit dependency arrays. Create a fresh state value rather than mutating a state object or collection.
 
 `useEvent` includes its signal, callback and options in subscription dependencies. Its optional array supplies additional triggers. `useFocusEffect` tracks callback identity and has no authored dependency array. Neither is treated as an effect with an empty dependency list.
 

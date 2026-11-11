@@ -22,7 +22,7 @@ function useTranslation<R>(instance: I18n<R>): BoundI18n<R>
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `instance` | `I18n<R>` | The addon's own `createI18n(bundle)` instance. Passing it is what keeps the verbs fully typed — selectors, interpolation arguments and plural leaves all come from that bundle's type |
+| `instance` | `I18n<R>` | The addon's own `createI18n(locales)` instance. Passing it is what keeps the verbs fully typed — selectors, interpolation arguments and plural leaves all come from that bundle's type |
 
 ### Returns
 
@@ -52,11 +52,12 @@ function Shop() {
 Where `i18n` is the addon's single instance:
 
 ```ts
-// BP/scripts/i18n.ts
-import bundle from '@bedrock-core/generated/i18n';
+// BP/i18n/index.ts
 import { createI18n } from '@bedrock-core/i18n';
+import en_US from './en_US';
+import es_ES from './es_ES';
 
-export const i18n = createI18n(bundle);
+export const i18n = createI18n({ en_US, es_ES });
 ```
 
 See the [i18n API reference](/docs/i18n/api) for what each verb does and when to prefer which.
@@ -148,11 +149,11 @@ world.afterEvents.playerSpawn.subscribe(({ player }) => {
 
 ```ts
 // ✅ Good — one module-scope instance, imported everywhere
-export const i18n = createI18n(bundle);
+export const i18n = createI18n({ en_US, es_ES });
 
 // ❌ Bad — a new instance per render re-registers the default source every pass
 function Screen() {
-  const i18n = createI18n(bundle);
+  const i18n = createI18n({ en_US, es_ES });
   const { t } = useTranslation(i18n);
 }
 ```

@@ -1,10 +1,10 @@
 ---
 sidebar_position: 10
-description: "Subscribe to global Minecraft events within your UI components."
+description: "Subscribe to framework signals and Minecraft events from UI components."
 ---
 # useEvent
 
-Subscribe to global Minecraft events within your UI components.
+Subscribe to an addon signal or a Minecraft event for the lifetime of a component.
 
 ## Import
 
@@ -15,14 +15,11 @@ import { useEvent } from '@bedrock-core/ui';
 ## Signature
 
 ```tsx
-function useEvent<T, O>(
-  signal: { 
-    subscribe(callback: (event: T) => void, options?: O): (event: T) => void
-    unsubscribe(callback: (event: T) => void): void 
-  },
+function useEvent<T, O = never>(
+  signal: Signal<T> | NativeSignal<T, O>,
   callback: (event: T) => void,
   options?: O,
-  deps?: unknown[]
+  deps?: readonly unknown[]
 ): void
 ```
 
@@ -30,10 +27,12 @@ function useEvent<T, O>(
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `signal` | Signal object with `subscribe()` and `unsubscribe()` methods | The event signal to subscribe to. Signals are typically found in Minecraft's `world.afterEvents` or `world.beforeEvents` objects (e.g., `world.afterEvents.playerJoin`, `world.afterEvents.buttonPush`) |
-| `callback` | `(event: T) => void` | The callback function that will be called when the event is emitted |
-| `options` | `O` (generic) | Additional options to pass to the subscribe method |
-| `deps` | `any[]` | Dependency array. If provided, the hook will re-subscribe when dependencies change |
+| `signal` | `Signal<T> \| NativeSignal<T, O>` | A signal that returns a cleanup function, or a native source such as `world.afterEvents.playerJoin` |
+| `callback` | `(event: T) => void` | Runs when the source delivers an event |
+| `options` | `O` | Optional filters for a direct native subscription |
+| `deps` | `readonly unknown[]` | Additional values that trigger resubscription |
+
+See [`toSignal`](/docs/observable/toSignal) for the two subscription contracts and how to convert a native source for reuse or export.
 
 ### Returns
 
@@ -43,7 +42,7 @@ function useEvent<T, O>(
 
 ```tsx
 import { world } from '@minecraft/server';
-import { useEvent } from '@bedrock-core/ui';
+import { Panel, Text, useEvent, useState } from '@bedrock-core/ui';
 
 function EventListener() {
   const [lastEvent, setLastEvent] = useState('None');
@@ -65,11 +64,29 @@ function EventListener() {
 
 ## Examples
 
+### Subscribe to an adapted signal
+
+```tsx
+import { toSignal } from '@bedrock-core/observable';
+import { Text, useEvent, useState } from '@bedrock-core/ui';
+import { world } from '@minecraft/server';
+
+const deaths = toSignal(world.afterEvents.entityDie);
+
+function DeathCounter() {
+  const [count, setCount] = useState(0);
+
+  useEvent(deaths, () => setCount(value => value + 1));
+
+  return <Text>{`Deaths: ${count}`}</Text>;
+}
+```
+
 ### Item use counter
 
 ```tsx
 import { world } from '@minecraft/server';
-import { useEvent } from '@bedrock-core/ui';
+import { Panel, Text, useEvent, useState } from '@bedrock-core/ui';
 
 function ItemUseTracker() {
   const [useCount, setUseCount] = useState(0);
@@ -96,7 +113,7 @@ function ItemUseTracker() {
 
 ```tsx
 import { world } from '@minecraft/server';
-import { useEvent } from '@bedrock-core/ui';
+import { Panel, Text, useEvent, useState } from '@bedrock-core/ui';
 
 function MultiEventTracker() {
   const [eventLog, setEventLog] = useState<string[]>([]);
@@ -128,38 +145,9 @@ function MultiEventTracker() {
 
 ## Notes
 
-### Manage dependencies correctly
+The hook subscribes after mount and releases the subscription before replacing it or on unmount. Changes to the source, callback, options, or any additional dependency replace the subscription. Keep the source outside the render when adapting a shared native event with `toSignal`.
 
-```tsx
-// ✅ Good - include dependencies used inside the callback
-function EventHandler() {
-  const player = usePlayer();
-
-  useEvent(
-    world.afterEvents.entityHealthChanged,
-    (event) => {
-      // Using player inside - add to deps
-      if (event.entity.id === player.id) {
-        handleHealthChange(event);
-      }
-    },
-    undefined,
-    [player]
-  );
-}
-
-// ✅ Good - no external dependencies needed
-function EventHandler() {
-  useEvent(
-    world.afterEvents.playerJoin,
-    (event) => {
-      // No external dependencies used
-      console.warn(`${event.playerName} joined`);
-    }
-    // deps not needed
-  );
-}
-```
+An inline callback has a new identity on each render and replaces the subscription. The optional dependency array adds triggers to the tracked source, callback and options.
 
 ### Avoid heavy operations in handlers
 

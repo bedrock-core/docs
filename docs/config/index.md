@@ -21,10 +21,12 @@ Declare each scope's settings in `registerConfig()`, then read a value or open t
 
 ```ts
 import { core } from '@bedrock-core/server';
+import { registerTranslations } from '@bedrock-core/server-runtime/i18n';
 import { registerConfig } from '@bedrock-core/config';
 
 const { config } = core.register({
   manifest,
+  translations: registerTranslations(),
   config: registerConfig({
     server: { announce: { type: 'boolean', label: 'Announce deaths', default: true } },
     player: { theme: { type: 'select', label: 'Theme', default: 'dark', options: ['dark', 'light'] } },
@@ -34,6 +36,8 @@ const { config } = core.register({
 config.server.announce.get();
 config.open(player);
 ```
+
+Config's screens and localized command replies use the registered translation reader. Config registers its own navigation entry and does not require the Catalog browser. Open it through its command or `config.open(player)`. Back returns to the calling destination or closes the UI when there is no previous destination.
 
 Nothing else runs. The definition installs the scopes, the ui-compiler stage reads it out of this very call to shape one screen per section, and the install registers the commands and serves the show method another realm asks on.
 

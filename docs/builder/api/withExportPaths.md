@@ -31,4 +31,4 @@ The callback result, with destination locks released on completion.
 
 ## Notes
 
-This API holds locks and provides publication; the callback owns preparation and any additional validation.
+This API holds locks and provides publication; the callback owns preparation and any additional validation. Locks live in the operating system's temporary directory, keyed by destination, and record the owning process ID. See [pack publication](../guides/build-process.md#pack-publication) for update and recovery behavior.

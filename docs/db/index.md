@@ -19,7 +19,7 @@ The engine offers two ABIs for dynamic properties — six methods on the world, 
 
 A collection is local to the addon that declared it, and a document handle is an [observable](/docs/observable).
 
-From an addon, [`core.db`](/docs/server/api/db) is an instance of this keyed under the addon's namespace; this section is the package underneath.
+Create a database with `createEngineDb(namespace)` and let the consuming addon or library own its lifetime. A [Runtime declaration](/docs/server/guides/persistence) can tie that lifetime to addon registration.
 
 ## Install
 
@@ -27,7 +27,7 @@ From an addon, [`core.db`](/docs/server/api/db) is an instance of this keyed und
 
 `@minecraft/server` (`>=2.8.0`) is a peer dependency; block entities need `2.10.0` (Minecraft 1.26.50).
 
-Through the meta package the declaration API is on `@bedrock-core/server` and the rest at `@bedrock-core/server/db`.
+Import collections, schemas and acceptors from `@bedrock-core/db`; engine integration is at `@bedrock-core/db/minecraft`.
 
 ## Usage
 

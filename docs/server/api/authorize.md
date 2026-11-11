@@ -1,11 +1,11 @@
 ---
 sidebar_position: 11
-description: "authorize is the one rule an RPC handler applies before it does anything on behalf of a player."
+description: "Apply the player access policy inside public addon operations and RPC handlers."
 ---
 
 # authorize
 
-`authorize` is the one rule an RPC handler applies before it does anything on behalf of a player: an operator reaches anything, anyone else reads world state and reaches only their own entity, and a request with no acting player is an addon acting for itself.
+`authorize` applies the player access policy inside a public addon operation or RPC handler: an operator reaches anything, anyone else reads world state and reaches only their own entity, and a request with no acting player is an addon acting for itself.
 
 Nothing here defends against a hostile *pack*, which runs arbitrary script and can write the underlying dynamic properties directly. What it enforces is that a **player** driving a UI or a command cannot reach what is none of their business — see the [trust model](../guides/trust-model.md).
 
@@ -37,26 +37,28 @@ Nothing. Throws `Error('refused: <reason>')` when the request must be refused, s
 ## Usage
 
 ```ts
-core.rpc.serve<EconomyApi>({
-  balance: ({ playerId, actorId }) => {
-    authorize({ entity: playerId }, actorId, 'read');
+export async function getBalance(
+  playerId: string, actorId?: string,
+): Promise<Balance | undefined> {
+  authorize({ entity: playerId }, actorId, 'read');
 
-    return balances.for(playerOf(playerId)).get();
-  },
+  return balances.for(playerOf(playerId)).get();
+}
 
-  deductGold: ({ playerId, gold, actorId }) => {
-    authorize({ entity: playerId }, actorId, 'write');
+export async function deductGold(
+  playerId: string, gold: number, actorId?: string,
+): Promise<Balance | undefined> {
+  authorize({ entity: playerId }, actorId, 'write');
 
-    const doc = balances.for(playerOf(playerId));
+  const doc = balances.for(playerOf(playerId));
 
-    doc.patch({ gold: (doc.get()?.gold ?? 0) - gold });
+  doc.patch({ gold: (doc.get()?.gold ?? 0) - gold });
 
-    return doc.get();
-  },
-});
+  return doc.get();
+}
 ```
 
-The caller passes `actorId` when a player is behind the request — a screen, a command — and omits it when the addon acts for itself.
+The caller passes `actorId` when a player is behind the request — a screen, a command — and omits it when the addon acts for itself. Expose these functions through a [public addon API](../guides/public-api.md); the provider keeps the authorization check beside the operation.
 
 ## The rule
 

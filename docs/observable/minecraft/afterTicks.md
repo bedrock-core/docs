@@ -15,7 +15,7 @@ import { afterTicks } from '@bedrock-core/observable/minecraft';
 import type { DebounceScheduler } from '@bedrock-core/observable';
 ```
 
-Also exported from `@bedrock-core/server/observable`. The `/minecraft` entry imports both `@minecraft/server` and `@minecraft/server-ui`; declare both modules in the behavior pack manifest.
+The `/minecraft` entry imports both `@minecraft/server` and `@minecraft/server-ui`; declare both modules in the behavior pack manifest.
 
 ## Signature
 

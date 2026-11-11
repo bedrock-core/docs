@@ -36,7 +36,7 @@ function render(root: JSX.Element | FunctionComponent, player: Player, options?:
 
 ## The screen has to be compiled
 
-The [`ui-compiler` stage](/docs/builder/guides/stages#ui-compilation) compiles the screen's layout and automatically loads its runtime registration from the built script entry. It discovers `*.screen.tsx` files under a behavior pack's `scripts` directory and screens supplied by app declarations.
+The [`ui-compiler` stage](/docs/builder/guides/stages#ui-compilation) compiles the screen's layout and automatically loads its runtime registration from the built script entry. It discovers `*.screen.tsx` files under a behavior pack's `ui/` or `scripts/` directory and screens supplied by app declarations.
 
 If the running behavior pack has no registration for the screen, `render()` throws [`UncompiledScreenError`](./errors.md#uncompiledscreenerror).
 

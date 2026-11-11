@@ -13,7 +13,7 @@ The current asset target is Windows Minecraft `1.26.60.30`. The API requires `@m
 
 ## Author and open a screen
 
-Write a default-exported component in `packs/BP/scripts/screens/counter.screen.tsx`:
+Write a default-exported component in `packs/BP/ui/counter.screen.tsx`:
 
 ```tsx
 import { Button, Experimental_OreUI, Panel, Text, useState } from '@bedrock-core/ui';

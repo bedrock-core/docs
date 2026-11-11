@@ -1,5 +1,5 @@
 ---
-sidebar_position: 6
+sidebar_position: 8
 description: "What actually goes over the wire: the bus, the envelope, framing and rate limiting."
 ---
 
@@ -41,7 +41,13 @@ interface Envelope<T = unknown> {
 }
 ```
 
-An envelope is JSON-serialized and then sent as-is if it fits in one message, or [split into frames](#framing-and-chunking) if it does not. Either way it travels inside a tagged [wire message](#wire-messages).
+An envelope is JSON-serialized and then sent whole if it fits in one message, or [split into frames](#framing-and-chunking) if it does not. Protocols 2 and 3 use tagged [wire messages](#wire-messages); protocol 1 always uses bare frames.
+
+JSON-compatible payloads use ordinary JSON data. Structured payloads add an envelope-level `encoding: { v: 1, nodes }` object; `data` then contains the root token of that graph. Decoding reconstructs the application value before handlers receive the envelope. Application objects are never interpreted as graph instructions without that explicit envelope marker.
+
+The [data value contract](./data.md) preserves `undefined` fields, sparse arrays, negative zero, non-finite numbers, bigint, collections, dates, regular expressions, binary views, cycles and shared references. Structured data requires protocol 3. Local RPC loopback passes through the same encoder and decoder as remote delivery.
+
+Generated addon API calls use this transport while adding their own checked native-reference, callback and value-codec handling. See [public addon APIs](/docs/server/guides/public-api) for the higher-level contract.
 
 ### `src` vs `iid`
 
@@ -51,23 +57,24 @@ That distinction does real work:
 
 - The receive path drops a node's **own echoes by `iid`**, not by `src`. A colliding twin announcing your id is therefore still delivered, which is how [collisions](./discovery.md#oncollision) are detectable at all.
 - `mid` is derived from `iid` plus a counter, so message ids stay unique across colliding nodes.
+- SyncNode accepts application messages from the current discovered running instance. Departure or replacement clears that namespace's state and rejects its pending RPC calls.
 
 ### Protocol versions
 
 ```ts
 PROTOCOL_MIN;   // 1 — oldest wire format this build still reads and writes
-PROTOCOL_MAX;   // 2 — newest it knows
+PROTOCOL_MAX;   // 3 — structured application values
 ```
 
-A node advertises the **range** it speaks, and talks to each peer at the newest version both know. Addons update on their own schedules, so one world routinely holds packs built against different releases; gating on a single version instead would split such a world into two meshes on one channel — each listing only its own half, each electing its own UI host, each timing out every RPC to the other.
+A node advertises the **range** it speaks and talks to each peer at the newest version both know. Addons can update independently while their supported ranges overlap. A single-version gate would isolate peers built against otherwise compatible releases.
 
-Decoding accepts any `v` inside the window. Only a version below `PROTOCOL_MIN` (too old to still be supported) or above `PROTOCOL_MAX` (newer than this build knows) is dropped, along with malformed JSON and structurally invalid envelopes. One bad sender can never crash a listener.
+Decoding accepts any `v` inside the window. Versions below `PROTOCOL_MIN` or above `PROTOCOL_MAX` are dropped, along with malformed JSON, invalid structured data and structurally invalid envelopes, before application handlers run.
 
 `v` is picked **per recipient**, so the same node emits different versions to different peers. See [negotiation](./discovery.md#protocol-negotiation) for the rule.
 
 #### The support window
 
-The window is two versions wide: a version stays readable for two releases after it stops being the newest. Raising `PROTOCOL_MIN` drops everything below it and is a breaking change.
+The supported window is currently protocols 1 through 3. Protocol 1 uses bare frames; protocol 2 adds tagged envelopes and batching; protocol 3 adds structured application values. Raising `PROTOCOL_MIN` removes older peers from the supported window and is a breaking change.
 
 A node whose range does not overlap this build's at all cannot be addressed. It is reported through [`onIncompatible`](./discovery.md#onincompatible) and named in the catalog rather than quietly missing from it.
 
@@ -81,6 +88,8 @@ MessageType.Response       // 'res'
 MessageType.StateDelta     // 'state-delta'
 MessageType.StateRequest   // 'state-req'
 MessageType.StateSnapshot  // 'state-snapshot'
+MessageType.Event          // 'event'
+MessageType.Replica        // 'replica'
 ```
 
 | Type | Layer | Direction | Payload |
@@ -92,6 +101,8 @@ MessageType.StateSnapshot  // 'state-snapshot'
 | `state-delta` | [State](./state.md) | broadcast | `{ ns, key, value?, ver, del? }` |
 | `state-req` | State | broadcast | `{}` or `{ ns }` |
 | `state-snapshot` | State | broadcast at start, direct in reply | `{ ns, entries }` |
+| `event` | [Events](./events.md) | broadcast | `{ n, p? }` |
+| `replica` | [Replication](./replication.md) | broadcast snapshot or directed request/reply | `{ op, key, ... }` |
 
 ## Bus
 
@@ -120,6 +131,12 @@ interface SendOptions {
   data?: unknown;
   protocol?: number; // force an encoding instead of the negotiated one
 }
+
+interface BusOptions {
+  maxMessage?: number;
+  instanceId?: string;
+  accept?: (envelope: Envelope) => boolean;
+}
 ```
 
 The receive path, in order:
@@ -130,7 +147,7 @@ The receive path, in order:
 4. Drop any envelope that is malformed or whose `v` falls outside the supported window. A batch keeps whichever of its envelopes are sound.
 5. Drop it if `iid` is this instance — its own echo.
 6. Drop it if `dst` is set and names another node.
-7. Dispatch to every handler registered for `type`.
+7. Apply the optional `BusOptions.accept` policy, then dispatch to handlers for `type`. `SyncNode` uses this policy to reject application traffic from a sender instance that is not the currently discovered peer; discovery announcements and whois remain admissible.
 
 `stop()` tears down the subscription and the loops but **keeps registered handlers**, so a stopped bus can be restarted.
 
@@ -143,8 +160,8 @@ A message whose `dst` equals the sender's own id never goes over the wire — it
 One script-event message opens with a single tag character naming which of three shapes follows:
 
 ```text
-0{"v":2,"src":"shop",...}          one envelope, verbatim
-2[{"v":2,...},{"v":2,...}]           several envelopes packed into one message
+0{"v":3,"src":"shop",...}          one envelope, verbatim
+2[{"v":3,...},{"v":3,...}]           several envelopes packed into one message
 1{"c":"...","s":0,"t":9,"p":"..."}   one frame of an envelope too large to send whole
 ```
 
@@ -160,12 +177,15 @@ The tag is otherwise frozen. A shape added by some later protocol takes a charac
 
 | Message | Encoding |
 |---|---|
-| Directed at a known peer | the version negotiated with that peer |
+| JSON-compatible message directed at a known peer | the version negotiated with that peer |
 | Directed at a peer not yet heard from | `PROTOCOL_MIN` — every supported build reads it |
-| Broadcast | the lowest version any live peer can read |
-| `announce` / `whois` | always `PROTOCOL_MIN` |
+| JSON-compatible broadcast | the lowest negotiated version among known live peers; `PROTOCOL_MIN` before discovery |
+| Structured application data | protocol 3; sending to a known peer below 3 or explicitly forcing a lower version throws |
+| Broadcast `announce` / `whois` | `PROTOCOL_MIN` |
 
-Announces are pinned because they are what establishes everything else: the message that tells peers which versions you speak cannot itself assume an answer. That costs a heartbeat the packing a negotiated message gets, which at one broadcast per 5 s is affordable.
+Broadcast discovery messages are pinned because they establish what peers can read. Their metadata must therefore remain JSON-compatible. A directed announce replying to whois uses the peer's negotiated version, falling back to `PROTOCOL_MIN` when the peer is unknown.
+
+Structured broadcasts use protocol 3 even when an older peer is present; older readers drop them. An unknown directed recipient also receives structured data at protocol 3. Wait for discovery and inspect `peer.protocol` when a feature requires structured data. `bus.broadcastProtocol` describes the JSON-compatible broadcast default, not a downgrade of structured values.
 
 Both broadcast values rise on their own as the peers holding them down expire, so a world returns to the newest encoding once its last outdated addon is gone — no restart, no setting.
 
@@ -182,7 +202,7 @@ interface Frame {
 }
 ```
 
-A group is only created when an envelope does not fit in one message, so `t` is always at least 2 in practice; the receiver buffers the group until it is complete.
+Tagged chunks are created when an envelope does not fit in one message, so their `t` is at least 2. Protocol 1 always uses bare frames and can have `t: 1`. The receiver buffers each group until it is complete.
 
 | Constant | Value | Meaning |
 |---|---|---|
@@ -218,9 +238,11 @@ The practical consequence is the one stated everywhere else in these docs: **tim
 To watch raw traffic from an addon:
 
 ```ts
-core.node.bus.on('state-delta', (envelope) => {
+sync.bus.on('state-delta', (envelope) => {
   console.warn(`${envelope.src} -> ${JSON.stringify(envelope.data)}`);
 });
 ```
 
 Handlers registered on the bus see envelopes **after** reassembly, echo filtering and address filtering, which is almost always what you want. Anything below that — individual frames, the queue — is internal and has no public hook.
+
+Raw bus handlers run directly and must handle their own exceptions. Discovery, State and Events provide their documented listener isolation above this layer.

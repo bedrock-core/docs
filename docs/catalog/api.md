@@ -20,8 +20,8 @@ What the ui-compiler stage bakes: the catalog screen and the page the manifest b
 
 | Export | Kind | Description |
 | --- | --- | --- |
-| `AddonPage` | component | The addon page, for a pack that bakes one no manifest describes |
-| `AddonPageInfo` | type | What the page draws: `packName`, `version`, `creator`, and optionally `creatorName`, `description`, `icon`, `thumbnail` |
+| `AddonPage` | component | Render a manifest's name, version, authors, description and artwork |
+| `AddonPageProps` | type | `{ manifest: AddonManifest; icon?: string; embedName?: string }`; `icon` overrides the conventional pack icon for an embedded library page |
 
 ## `@bedrock-core/catalog/integration`
 
@@ -34,7 +34,7 @@ What the ui-compiler stage bakes: the catalog screen and the page the manifest b
 | `addonPageReference(Page)` | function | Derive reserved page values and entry-point targets |
 | `isAddonPageReference(value)` | type guard | Validate an addon-page reference envelope |
 | `pageTargeted(name)` | function | Mark a compiled page button with an entry-point name |
-| `PagesRegistry` | class | Publish and discover addon page announcements |
+| `CatalogPagesService` | class | Publish and discover addon page announcements |
 | `AddonPageReference` | type | Reserved values and entry-point targets for an addon page |
 | `PageTarget`, `TargetedPress` | types | Entry-point name and the handler that describes it |
 

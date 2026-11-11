@@ -8,7 +8,7 @@ Add a `bds-runner.json` at or above the directory you run the command from, usua
 
 ```json title="bds-runner.json"
 {
-  "$schema": "./.bds/schema/bds-runner.json",
+  "$schema": "https://bedrock-core.drav.dev/schemas/bds-runner/beta/config.schema.json",
   "version": "1.26.45.1",
   "channel": "stable",
   "properties": {
@@ -22,9 +22,27 @@ Add a `bds-runner.json` at or above the directory you run the command from, usua
 | --- | --- | --- | --- |
 | `version` | `string` | `"latest"` | An exact build, or `"latest"` |
 | `channel` | `'stable' \| 'preview'` | `"stable"` | Which release channel `latest` resolves in |
+| `instance` | `string` | Selected version | Stable directory name under `.bds/server` |
+| `instances` | `Record<string, number>` | Unrestricted instance selection | Named instances and their assigned IPv4 UDP ports; IPv6 reserves the following port |
 | `properties` | `object` | `{}` | Overrides written into `server.properties` before every run. Any key the server documents |
 
-The schema file the `$schema` line points at is generated from the selected server's own `server.properties`, so every key the build documents is typed and described in the editor, and the five keys the runner owns are marked deprecated. It is rewritten every time a build is resolved (`run`, `fetch`, and `where` once the build is cached), so it always describes the build the next run will use.
+## Editor schema
+
+The starter uses the [hosted beta schema](https://bedrock-core.drav.dev/schemas/bds-runner/beta/config.schema.json) for runner options and scalar server-property overrides. It works before downloading a server. The installed equivalent is `./node_modules/@bedrock-core/bds-runner/schemas/config.schema.json`. Stable versions use separate snapshots; see [JSON schemas](/docs/introduction/schemas) for URL selection.
+
+For the selected server's own property types and documentation, generate a local schema without starting a test run:
+
+<PackageCommands npm="npx bc-bds fetch" yarn="yarn bc-bds fetch" pnpm="pnpm exec bc-bds fetch" />
+
+Point the configuration at that generated file:
+
+```json title="bds-runner.json (fragment)"
+{
+  "$schema": "./.bds/schema/bds-runner.json"
+}
+```
+
+The path resolves from `bds-runner.json`. The local schema is generated from the selected server's own `server.properties`, so every key the build documents is typed and described in the editor, and the five keys the runner owns are marked deprecated. It is rewritten every time a build is resolved (`run`, `fetch`, and `where` once the build is cached), so it always describes the build the next run will use.
 
 ## Server properties
 
@@ -45,7 +63,7 @@ The schema file the `$schema` line points at is generated from the selected serv
 | `script-watchdog-enable-shutdown` | `false` | A hung script fails the run instead of taking the server down before it can report |
 | `enable-lan-visibility` | `false`, `true` with `--keep-alive` | Advertised on the LAN only when someone is meant to join |
 
-Anything in `properties` is applied over those, so `"difficulty": "normal"` wins. `enable-lan-visibility` is forced back on by `--keep-alive` whatever the config says.
+Anything in `properties` is applied over those, so `"difficulty": "normal"` wins. `--keep-alive` enables LAN visibility unless the config explicitly sets `"enable-lan-visibility": false`.
 
 Five keys cannot be overridden because the runner depends on them: `level-name`, `server-port` and `server-portv6` (use `--port`), `allow-cheats`, and `online-mode`. Setting one is an error that names what controls it.
 
@@ -93,9 +111,9 @@ It writes the result and says so:
 ```
 
 `min_engine_version` is the promise a pack makes to players: this is the oldest client that can
-load me. Running the tests on exactly that build tests the promise rather than something newer,
-and [converting packs](./cli.md#optimize-options) on it cannot emit an archive format older
-clients in that range would choke on.
+load me. Running the tests on that build checks this promise. [Pack conversion](./cli.md#optimize-options)
+has a separate format requirement: select an output supported by the intended client and
+verify it there. The converter can minify or upgrade content without adjusting the declared minimum.
 
 The scan skips `node_modules`, `build`, `dist`, `.bds` and other generated trees, so a dependency
 or a stale export cannot decide the project's build. A line that only ever shipped as preview
@@ -115,11 +133,29 @@ Everything the runner keeps lives under one directory, `<project>/.bds` by defau
 | Path | Contents |
 | --- | --- |
 | `cache/<version>/<platform>/` | The extracted download, one per build. Never run from |
-| `server/<version>/` | The tree the server runs in: a copy of the cache plus the generated `server.properties` and world. Kept between runs |
+| `server/<instance-or-version>/` | The executable instance: a copy of the cache plus the generated `server.properties` and world. Kept between runs |
 | `logs/` | One console transcript per run, and a `.bootstrap` log for the world-generating boot |
 | `schema/bds-runner.json` | The JSON Schema for the config file |
 
-Symlinks need elevation on Windows, so the server tree is a copy. With `BC_BDS_PATH` the tree is named after the directory the variable points at.
+Symlinks need elevation on Windows, so the server tree is a copy. With `BC_BDS_PATH` and no instance name, the tree is named after the directory the variable points at. All of `.bds` is regenerable and may be removed by clean.
+
+### Named instances
+
+Choose a directory name with `--instance`, or configure a default and fixed port assignments:
+
+```json title="bds-runner.json (fragment)"
+{
+  "instance": "core",
+  "instances": {
+    "core": 19780,
+    "bench": 19782
+  }
+}
+```
+
+`core` runs from `.bds/server/core` on UDP ports `19780` and `19781`. `--instance bench` selects the second instance and its port pair. When `instances` is present, the selected name must be declared and `--port` must match its assignment. Names are portable directory names; port pairs cannot overlap.
+
+An instance is locked for the duration of a run. Different instances can run in parallel. A named instance retains its executable path when the build changes; its tree and generated world are refreshed from the selected cache. A source executable checksum also detects changes when `BC_BDS_PATH` supplies the build.
 
 ## Environment variables
 

@@ -90,7 +90,7 @@ export default async () => ({
 
 The resolved output must serialize as JSON. Arrays and scalar values are supported; a tuple containing name and data functions generates several documents. Those callbacks can also be async.
 
-Import `project` from `@bedrock-core/generated/project` for the configured name, namespace and package version. This lets several packs share project metadata without duplicating literal strings.
+Import the owning pack's `manifest.json` for its namespace, resolved version and metadata. Paths are relative to the template file; a template under `entities/` imports `../manifest.json`. See [addon manifests](./addon-manifests.md).
 
 ## Choose inputs
 

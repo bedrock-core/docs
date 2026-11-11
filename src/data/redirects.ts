@@ -1,4 +1,4 @@
-// Old routes from the two-tree layout, kept alive by plugin-client-redirects.
+// Documentation route redirects.
 
 export const redirects: { from: string; to: string }[] = [
   { from: '/docs/server/get-started/installation', to: '/docs/server/installation' },
@@ -6,11 +6,15 @@ export const redirects: { from: string; to: string }[] = [
   { from: '/docs/server/server-runtime', to: '/docs/server/api/runtime' },
   { from: '/docs/server/server-runtime/config', to: '/docs/config/settings' },
   { from: '/docs/server/api/config', to: '/docs/config/settings' },
-  { from: '/docs/server/server-runtime/features', to: '/docs/server/api/features' },
+  { from: '/docs/server/server-runtime/features', to: '/docs/server/guides/optional-integrations' },
+  { from: '/docs/server/api/features', to: '/docs/server/guides/optional-integrations' },
   { from: '/docs/server/server-runtime/guides', to: '/docs/guides' },
-  { from: '/docs/server/server-runtime/host', to: '/docs/server/api/host' },
+  { from: '/docs/server/server-runtime/host', to: '/docs/server/api/runtime' },
   { from: '/docs/server/server-runtime/registry', to: '/docs/server/api/registry' },
-  { from: '/docs/server/server-runtime/shared', to: '/docs/server/api/shared' },
+  { from: '/docs/server/server-runtime/shared', to: '/docs/server/guides/public-api' },
+  { from: '/docs/server/api/shared', to: '/docs/server/guides/public-api' },
+  { from: '/docs/server/api/events', to: '/docs/observable/signal' },
+  { from: '/docs/server/api/announcement', to: '/docs/server/guides/public-api' },
   { from: '/docs/server/server-runtime/translations', to: '/docs/server/api/translations' },
   { from: '/docs/server/sync', to: '/docs/sync' },
   { from: '/docs/server/sync/discovery', to: '/docs/sync/discovery' },

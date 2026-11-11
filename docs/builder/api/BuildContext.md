@@ -19,7 +19,6 @@ import type { BuildContext } from '@bedrock-core/builder-plugin';
 | Property | Type | Description |
 | --- | --- | --- |
 | `projectRoot` | `string` | Absolute authored directory containing config.json |
-| `namespace` | `string` | Configured project namespace |
 | `project` | `ProjectMetadata \| undefined` | Shared package and display metadata |
 | `stagedRoot` | `string` | Project copy inside the temporary build directory |
 | `generatedDir` | `string` | Temporary generated-intermediate directory |
@@ -38,6 +37,8 @@ import type { BuildContext } from '@bedrock-core/builder-plugin';
 
 Pack-scoped invocations expose the owner through `pack`; `packs` and `outputPaths` include the owner and declared related packs. Project-scoped invocations expose their union and have no current `pack`. `allPacks` and `inspectPacks()` retain access to the complete configured graph. [Plugins](../guides/plugins.md#choose-packs) describes selectors and scope.
 
+Use `resolveNamespace(await context.inspectPack(ownerId))` from `@bedrock-core/builder-plugin` for the owner's authored manifest namespace.
+
 `PackInfo` includes `id`, `path`, `kind`, `moduleTypes`, optional `outputPath`, resolved manifest, header UUID, version and dependencies. Dependencies distinguish local pack IDs, external pack UUIDs and scripting API modules.
 
 ## Methods
@@ -46,6 +47,7 @@ Pack-scoped invocations expose the owner through `pack`; `packs` and `outputPath
 | --- | --- |
 | `registerDependency(path)` | Track an authored input; relative paths resolve from projectRoot |
 | `registerArtifact(id, path, { importAs?, pack? })` | Register an existing staged file; relative paths resolve from stagedRoot |
+| `finalizeArtifact(id, callback)` | Update a producer-owned artifact after hooks and source exclusions, before final validation |
 | `artifact(id)` | Return an earlier artifact or throw for a missing ID |
 | `generatedImportsFor(packId)` | Return global imports plus that pack's unqualified imports |
 | `inspectPack(id)` | Read a pack's selected manifest and resolved dependencies |
@@ -58,6 +60,29 @@ Artifact IDs are unique across the build. `{ importAs, pack }` assigns an unqual
 
 The builder supplies the optional pack, metadata and source-ownership services. Standalone plugin hosts can omit the corresponding optional members.
 
+## Artifact finalization
+
+Register a sidecar with `registerArtifact`, then use `finalizeArtifact` when it must describe the final pack files. Each artifact accepts one callback from the invocation that registered it. The callback receives its `Artifact`, including the staged `path`.
+
+Callbacks run once in registration order, after all stage and plugin hooks, artifact checks, source exclusions and native manifest finalization. Manifest and content validation run afterward. Throwing, rejecting, deleting the artifact or writing invalid output prevents publication and preserves the previous exported packs.
+
+Read final pack files and write only the registered sidecar from the callback. Apply changes to other pack files in normal stage or plugin hooks so every sidecar observes the completed output. Source files excluded from export have already been removed at this point.
+
+```ts
+import { createHash } from 'node:crypto';
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+if (!context.finalizeArtifact) { throw new Error('Artifact finalization is required'); }
+context.finalizeArtifact('reports:ui', async artifact => {
+  const file = path.join(context.packs.assets, 'ui/example.json');
+  const sha256 = createHash('sha256').update(await readFile(file)).digest('hex');
+  await writeFile(artifact.path, JSON.stringify({ sha256 }));
+});
+```
+
+Builder provides `finalizeArtifact`; a standalone host must implement the service when its plugins require final-file receipts.
+
 ## Usage
 
 ```ts
@@ -69,7 +94,7 @@ export async function run(context: BuildContext) {
   context.signal?.throwIfAborted();
   if (!context.pack) { throw new Error('This plugin requires pack scope'); }
   const file = path.join(context.generatedDir, `${context.pack.id}.json`);
-  await writeFile(file, JSON.stringify({ namespace: context.namespace }));
+  await writeFile(file, JSON.stringify({ namespace: resolveNamespace(context.pack) }));
   await context.registerArtifact(`settings:${context.pack.id}`, file, {
     importAs: '@bedrock-core/generated/settings',
     pack: context.pack.id,

@@ -9,7 +9,7 @@ The builder registers metadata for every compiled screen, including static actio
 ## Import
 
 ```ts
-import { navigation, type ScreenDescriptor, type ScreenParameters, type OwnedScreen, type ScreensRegistry } from '@bedrock-core/navigation/core';
+import { navigation, type ScreenMetadata, type ScreenParameters, type OwnedScreen, type ScreensRegistry } from '@bedrock-core/navigation/core';
 ```
 
 ## Lookup
@@ -31,16 +31,16 @@ screens.reference('shop_ui:guide');   // A static reference, when one exists.
 | `find(owner, name)` | One screen whose final key segment matches `name` in that realm, or `undefined` |
 | `reference(key)` | The screen's portable static data, or `undefined` if it needs its owner's code |
 
-`OwnedScreen` extends `ScreenDescriptor` with an `owner`:
+`OwnedScreen` extends `ScreenMetadata` with an `owner`:
 
 ```ts
-interface ScreenDescriptor {
+interface ScreenMetadata {
   readonly key: string;
   readonly kind: 'action' | 'modal' | 'block' | 'entity' | 'custom';
   readonly parameters?: ScreenParameters;
 }
 
-interface OwnedScreen extends ScreenDescriptor {
+interface OwnedScreen extends ScreenMetadata {
   readonly owner: string;
 }
 ```

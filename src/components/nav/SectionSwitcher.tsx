@@ -3,7 +3,7 @@ import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import { useLocation } from '@docusaurus/router';
 import { categories, sections } from '../../data/sections';
-import { Badge, Icon } from '../ds';
+import { StatusBadge, Icon } from '../ds';
 import styles from './switcher.module.css';
 
 /** Sidebar header: names the current docs section and drops down to switch. */
@@ -55,7 +55,7 @@ export default function SectionSwitcher(): ReactNode {
         <span className={styles.dot} style={{ background: `var(${accent})` }} />
         <span className={styles.name}>{current.label}</span>
         <span className={styles.spacer} />
-        {current.status && current.status !== 'planned' ? <Badge tone={current.status === 'deprecated' ? 'neutral' : current.status === '1.0' ? 'success' : current.status === '1.0-rc' ? 'info' : 'warning'}>{current.status}</Badge> : null}
+        {current.status && current.status !== 'planned' ? <StatusBadge status={current.status} /> : null}
         <Icon name="chevrons-up-down" size="sm" color="var(--text-faint)" />
       </button>
       {open ? (

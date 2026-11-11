@@ -8,7 +8,7 @@
 export type CategoryId = 'framework' | 'ui' | 'content' | 'tooling';
 
 /** Release state; deprecated sections remain available for existing projects. */
-export type SectionStatus = 'beta' | '1.0-rc' | '1.0' | 'planned' | 'deprecated';
+export type SectionStatus = 'beta' | `${number}.${number}` | `${number}.${number}-rc` | 'planned' | 'deprecated';
 
 export interface Category {
   id: CategoryId;
@@ -61,7 +61,7 @@ export const sections: Section[] = [
     pkg: '@bedrock-core/server',
     category: 'framework',
     status: 'beta',
-    description: 'Registry, RPC, shared state and config across addon realms.',
+    description: 'Typed addon API imports, observable state and owned services across addon realms.',
     icon: 'server',
     repo: `${GH}/server`,
   },
@@ -80,8 +80,8 @@ export const sections: Section[] = [
     label: 'observable',
     pkg: '@bedrock-core/observable',
     category: 'framework',
-    status: '1.0',
-    description: 'Reactive values, derived state, batching and debounce.',
+    status: '1.1',
+    description: 'Reactive values, signals, derived state and batching.',
     icon: 'activity',
     repo: `${GH}/server`,
   },
@@ -90,8 +90,8 @@ export const sections: Section[] = [
     label: 'sync',
     pkg: '@bedrock-core/sync',
     category: 'framework',
-    status: '1.0',
-    description: 'The script-event transport: bus, discovery, RPC, replicated state.',
+    status: '2.0',
+    description: 'Script-event transport, discovery, RPC, events, state and watched snapshots.',
     icon: 'radio',
     repo: `${GH}/server`,
   },

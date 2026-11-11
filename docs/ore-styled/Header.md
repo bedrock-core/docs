@@ -33,6 +33,8 @@ function Settings(): JSX.Element {
 
 Renders as `Settings > Server > Pricing`, centered between the two icon buttons.
 
+For a screen opened directly with `render()`, close it with [`endRender(player)`](/docs/ui/api/render#end-a-render-session), imported from `@bedrock-core/ui`. For navigation destinations, [`closeUi(player)`](/docs/navigation/navigate) also clears navigation history and pending opens before ending the render session.
+
 ## Props
 
 | Prop | Type | Default | Description |
@@ -74,9 +76,13 @@ The labeled dismiss is wider than the icon back, so a header wearing one leaves 
 
 `title` and `breadcrumbs` are composed by the build in every language, collapsed to the room the bar leaves. Where the trail is decided per player — the addon selected, the entity being edited — compose it instead and pass it as `trail`, which travels as one form entry:
 
+The cross-addon resolver below requires [`registerTranslations()`](/docs/server/api/translations#usage). An own-bundle resolver such as `i18n.forPlayer(player).resolve` also works.
+
 ```tsx
+import { translations } from '@bedrock-core/server-runtime/i18n';
+
 <Header
-  trail={trailText([addonName, scopeLabel, entityName], core.translations.forPlayer(player))}
+  trail={trailText([addonName, scopeLabel, entityName], translations(core).forPlayer(player))}
   onBack={() => goBack()}
   onClose={() => close()}
 />

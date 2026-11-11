@@ -7,25 +7,50 @@ jobs:
   build:
     name: Build Docusaurus
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      BEDROCK_SCHEMA_SOURCE_ROOT: ${{ github.workspace }}/.schema-sources
+    outputs:
+      schema-index-sha256: ${{ steps.schemas.outputs.sha256 }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
+      - uses: actions/checkout@v7
+        with:
+          repository: bedrock-core/builder
+          path: .schema-sources/builder
+
+      - uses: actions/checkout@v7
+        with:
+          repository: bedrock-core/ui
+          path: .schema-sources/ui
+
+      - uses: actions/checkout@v7
+        with:
+          repository: bedrock-core/bds-runner
+          path: .schema-sources/bds-runner
+
       - name: Enable Corepack
         run: |
-          npm install -g corepack
+          npm install -g corepack@0.36.0
           corepack enable
           
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26.13.0
           cache: yarn
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: yarn install --immutable
       - name: Build website
-        run: yarn build
+        run: yarn test:schemas && yarn build
+
+      - name: Verify schema artifact
+        id: schemas
+        run: yarn schemas:check
 
       # From v4 this action excludes dotfiles, so Docusaurus's `.nojekyll` is not in the artifact.
       # Harmless here: artifact deployments are served as-is and never run Jekyll, and the build
@@ -42,6 +67,7 @@ jobs:
 
     # Grant GITHUB_TOKEN the permissions required to make a Pages deployment
     permissions:
+      contents: read
       pages: write # to deploy to Pages
       id-token: write # to verify the deployment originates from an appropriate source
 
@@ -52,6 +78,25 @@ jobs:
 
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.13.0
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Verify public schema URLs
+        env:
+          SCHEMA_SITE_URL: ${{ steps.deployment.outputs.page_url }}
+          SCHEMA_INDEX_SHA256: ${{ needs.build.outputs.schema-index-sha256 }}
+        run: |
+          for attempt in 1 2 3; do
+            if node scripts/check-schema-site.mjs "$SCHEMA_SITE_URL" "$SCHEMA_INDEX_SHA256"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1

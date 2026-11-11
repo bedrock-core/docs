@@ -11,6 +11,8 @@ Script events are ephemeral: a pack that loads after another has already announc
 
 Who is present is a **value**, not a stream: `peers` is a [`ReadonlyObservable`](/docs/observable) list you read with `.get()`, watch with `.subscribe()`, or derive from with `computed()`. It republishes only when the world actually changes — a heartbeat repeating what a peer already said notifies nobody, so a listener can sit on the list without waking every five seconds per peer.
 
+Event listeners use the standard signal delivery behavior: a failing listener is reported without interrupting other listeners. Current peer state remains available through the observables.
+
 ## Import
 
 ```ts
@@ -37,12 +39,13 @@ const economy = sync.discovery.getPeer('drav0011_economy');
 
 Subscribe to `peers` to react to **who is here**; use `onPeerUp` / `onPeerDown` to react to a single arrival or departure.
 
-From a runtime, the same information arrives pre-interpreted through [`core.registry`](/docs/server/api/registry), which turns each peer's `meta` into an addon manifest. Reach for `core.node.discovery` only when you want the raw peer records.
+The addon runtime interprets transport discoveries through [its registry](/docs/server/api/registry). Direct `SyncNode` users access `sync.discovery` for protocol records.
 
 ## `PeerInfo`
 
 ```ts
 interface PeerInfo {
+  instanceId: string;      // identity of this running instance
   id: string;
   version: string;
   schemaVersion: number;
@@ -55,11 +58,12 @@ interface PeerInfo {
 | Field | Meaning |
 |---|---|
 | `id` | The peer's node id — its transport address. |
+| `instanceId` | Identity of the current running instance; changes on restart |
 | `version` | Whatever it passed as `version`, or `'0.0.0'`. |
 | `schemaVersion` | Whatever it passed as `schemaVersion`, or `0`. |
 | `protocol` | The wire version this node and that peer [settled on](#protocol-negotiation). |
 | `caps` | Optional behaviors the peer can read, narrowed to what `protocol` allows. |
-| `meta` | The opaque blob it attached to its announce. `server-runtime` puts the addon manifest plus `runtimeVersion` here. |
+| `meta` | The opaque blob it attached to its announce. `server-runtime` advertises `{ manifest, runtimeVersion, apis }`; `manifest` retains its native structure. |
 
 Liveness is deliberately **not** a field here. A tick that moves on every heartbeat inside an observable value would make the list republish every five seconds per peer; ask for it by id with [`lastSeen`](#lastseen) instead.
 
@@ -77,7 +81,7 @@ function negotiateProtocol(theirMin: number | undefined, theirMax: number | unde
 agreed = min(PROTOCOL_MAX, theirMax)          // valid while agreed >= max(PROTOCOL_MIN, theirMin)
 ```
 
-Nothing is exchanged to arrive at this. Both sides apply the same rule to the same two advertised ranges, so they reach the same answer from one message — the same reasoning the runtime's [host election](/docs/server/api/host) uses. The result is pushed to the bus, which encodes traffic for that peer at it.
+Both sides apply the same rule to the advertised ranges and reach the same answer without an extra negotiation round trip. Discovery pushes the result to the bus for directed traffic.
 
 An announce with no range at all comes from a node built before the field existed, which pins it to `PROTOCOL_MIN` exactly.
 
@@ -107,7 +111,7 @@ One advertised by a node that also speaks something newer is still out of reach 
 sync.discovery.peers: ReadonlyObservable<readonly PeerInfo[]>
 ```
 
-Known live peers, as an observable list. **Excludes self.** Each notification carries a fresh array; the `PeerInfo` objects inside it are never mutated.
+Known live peers, as an observable list. A restart changes `instanceId` and republishes the list even when version and metadata are unchanged. **Excludes self.** Each notification carries a fresh array; the `PeerInfo` objects inside it are never mutated.
 
 ### `lastSeen`
 
@@ -129,7 +133,7 @@ sync.discovery.getPeer(id: string): PeerInfo | undefined
 sync.discovery.onPeerUp(listener: PeerListener): Unsubscribe
 ```
 
-Fires when a peer is seen for the **first** time. Subsequent heartbeats from the same peer refresh its liveness without re-firing, and without republishing `peers` unless the peer said something new (a version bump, a changed `meta`).
+Fires when a compatible id is first added to the peer map. Heartbeats refresh its liveness without re-firing. Changed version, metadata or running instance republishes `peers`; a compatible replacement already present under the same id does not emit another `onPeerUp`. Subscribe to `peers` when tracking running instances.
 
 ### `onPeerDown`
 
@@ -137,7 +141,9 @@ Fires when a peer is seen for the **first** time. Subsequent heartbeats from the
 sync.discovery.onPeerDown(listener: PeerListener): Unsubscribe
 ```
 
-Fires when a peer expires — it was last heard outside the TTL window when a sweep ran. `peers` is republished once for the whole sweep, before any listener runs, so a handler reading the list never sees a half-swept world. Note that this is a **timeout**, not a graceful goodbye: there is no "leaving" message, so a peer that stops answering takes up to the TTL to disappear.
+Fires when a compatible peer expires, or when its id announces an incompatible replacement. TTL sweeps republish `peers` once for the whole sweep before notifying listeners. Incompatible replacements retire the compatible entry and its negotiated bus protocol immediately.
+
+There is no graceful leaving message. A silent peer disappears after the TTL sweep; a compatible running-instance replacement is instead reflected by a changed `instanceId` in `peers`. SyncNode uses that observable change to invalidate State, pending RPC calls and watched publications.
 
 ### `onCollision`
 
@@ -161,6 +167,7 @@ sync.discovery.incompatiblePeers: ReadonlyObservable<readonly IncompatiblePeer[]
 
 interface IncompatiblePeer {
   id: string;
+  meta?: Record<string, unknown>;
   pmin: number;
   pmax: number;
 }
@@ -184,7 +191,15 @@ sync.discovery.announce(): void
 
 Broadcast this node's presence immediately. `start()` does this for you and the heartbeat repeats it; call it by hand only if you changed something peers need to see sooner than the next beat.
 
-The announce and the `whois` are the two messages pinned to `PROTOCOL_MIN`: they are what establishes which version everything else may use, so they cannot themselves assume one. That costs them the packing a negotiated message gets, which at one broadcast per 5 s is affordable.
+Broadcast announcements use `PROTOCOL_MIN`; directed replies to whois use the peer's negotiated version or the oldest supported version for an unknown peer. Keep discovery metadata JSON-compatible, including when application payloads use protocol 3.
+
+### `updateMeta`
+
+```ts
+sync.discovery.updateMeta(meta: Record<string, unknown>): void
+```
+
+Replace the local advertised metadata. When discovery is running it announces the replacement immediately; otherwise the next start announces it. Receivers republish `peers` when the metadata changes.
 
 ### `whois`
 
@@ -202,6 +217,10 @@ Ask every peer to announce itself. Sent once at `start()`. Peers reply **directl
 | `PEER_TTL_TICKS` | `320` | A peer unheard from for 16 s is considered gone. |
 | Sweep interval | `40` ticks | How often the TTL check runs. |
 
-So a peer that disappears is detected somewhere between 16 and 18 seconds later, and a peer that appears is normally visible within a tick or two of its `whois` reply — but **never assume a peer exists on tick 0**. React to peers through events (`onPeerUp`, [`onDependenciesSatisfied`](/docs/server/api/registry#ondependenciessatisfied), a [feature condition](/docs/server/api/features)) rather than by checking once at startup.
+So a peer that disappears is detected somewhere between 16 and 18 seconds later, and a peer that appears is normally visible within a tick or two of its `whois` reply — but **never assume a peer exists on tick 0**. Subscribe to `discovery.peers`, [`registry.addons`](/docs/server/api/registry) or [imported peer observables](/docs/server/guides/optional-integrations) to follow availability changes.
 
 `DiscoveryOptions` lets a test override `announceIntervalTicks` and `peerTtlTicks`.
+
+## Lifecycle
+
+Stopping Discovery releases its bus handlers and timers. Its current peer list and application-owned subscriptions remain available; the TTL sweep resumes when it starts again. Retain the unsubscribe functions for listeners whose owner is stopping. Peer retirement and instance changes are reported through the contracts above.

@@ -1,97 +1,74 @@
 ---
 sidebar_position: 2
-description: "Which of shared, events and RPC carries what between addons, and why a document never crosses a realm on its own."
+description: "Choose async functions, observable values and transient signals for public addon APIs."
 ---
 
 # Sharing data between addons
 
-Nothing crosses a realm on its own. An addon's documents, config values and in-memory state are its own; what a peer can see is exactly what the addon put on one of three channels, and each channel carries one kind of thing.
+Expose owned operations and data through a [public addon API](./public-api.md).
 
-## The three channels
+## Choose the public contract
 
-| Channel | Carries | Kept where | Who writes | Peer reads it |
-|---|---|---|---|---|
-| [`core.shared`](../api/shared.md) | a **value** every realm should have now | every realm's mirror | the owner | synchronously, from its mirror |
-| [`core.events`](../api/events.md) | a **happening** | nowhere — delivered and forgotten | the owner | a listener, the same tick |
-| [`core.rpc`](/docs/sync/rpc) | an **answer** to a question | with the owner | the owner's handler | a promise, next tick |
+| Importing addon needs | Export | Behavior |
+| --- | --- | --- |
+| Read the current value frequently | `ReadonlyObservable<T \| undefined>` | Local synchronized snapshot with `get` and `subscribe` |
+| Ask a question or request a change | A `Promise`-returning function | Runs in the owner and returns an answer or error |
+| React to an occurrence | `Signal<T>` | Delivers future payloads to subscribers without retaining or replaying them |
 
-Pick by what the peer needs to do with it:
+These are the existing contracts from `@bedrock-core/observable`. A public value can be undefined until its provider and snapshot are available. Only the owner keeps the writable observable or signal emitter.
 
-- **The peer needs the latest value, cheaply and often** — a shop's open flag, the current event, a price. Put it on a shared key. One publish, every realm reads it locally for as long as it wants.
-- **The peer needs to react when something happens** — a purchase, a level-up, a reset. Emit an event. It carries a payload, costs one message, and is not kept: a peer that was not listening has missed it.
-- **The peer needs something specific, or wants to change something** — one player's balance, a write to a document. Serve an RPC method. The owner answers with its own data, [authorized](../api/authorize.md) against the acting player.
-
-A value only some peers want, some of the time, is an RPC answer, not a shared key — the mirror is paid for by every realm on every write.
-
-## What stays local
-
-[`core.db`](../api/db.md) is local. A collection is this addon's; nothing in it is served, announced or mirrored by default. The same holds for [config](/docs/config/settings): its schema and values stay with the addon that declares them.
-
-That is deliberate. Storage and exposure are different decisions, and an addon that persists a document has not said anything about who may read it.
-
-## Mapping a document onto a channel
-
-An owner exposes a document by naming the channel, in one line each:
+## Publish values and signals
 
 ```ts
-const settings = core.db.collection('settings', { schema: schema<Settings>({ defaults }), accept: worldTarget() });
+import { observable, signal } from '@bedrock-core/observable';
+import type { ReadonlyObservable, Signal } from '@bedrock-core/observable';
 
-const { shared, events } = core.register({
-  manifest,
-  shared: { event: defaults.event },
-  events: { purchase: event<{ playerId: string; gold: number }>() },
-});
+const currentCurrency = observable<string | undefined>('gold');
+const purchases = signal<{ playerId: string; gold: number }>();
 
-// A shared key: every realm has the current value. Fires on load too, so this is right at boot.
-settings.for(world).subscribe(doc => shared.event.set(doc.event));
-
-// An event: peers hear it happened.
-core.rpc.serve<EconomyApi>({
-  deductGold: ({ playerId, gold, actorId }) => {
-    authorize({ entity: playerId }, actorId, 'write');
-
-    const doc = balances.for(playerOf(playerId));
-
-    doc.patch({ gold: (doc.get()?.gold ?? 0) - gold });
-    events.purchase.emit({ playerId, gold });
-
-    return doc.get();
-  },
-});
+export const currency: ReadonlyObservable<string | undefined> = currentCurrency;
+export const purchase: Signal<{ playerId: string; gold: number }> = purchases;
 ```
 
-A config setting is shared the same way: the owner mirrors it on a shared key, emits an event when it changes, or serves it.
+The provider updates `currentCurrency.set(...)` and calls `purchases.emit(...)`. The importing addon receives the read-only contracts through its normal imports. Repeated identical signal payloads remain separate occurrences; signals do not retain a current value.
 
-## Reading from the other side
+## Keep storage and authority with the owner
+
+A db collection or config accessor is local to its addon. Export an observable view when other addons need its current value; export a function when a request needs input validation or authorization.
 
 ```ts
-const economy = core.shared.of<EconomyShared>('drav0011_economy');    // undefined until it announces
-const purchases = core.events.of<EconomyEvents>('drav0011_economy');  // always a tree
-const api = core.rpc.typed<EconomyApi>('drav0011_economy');
+export async function deductGold(
+  playerId: string, gold: number, actorId?: string,
+): Promise<void> {
+  authorize({ entity: playerId }, actorId, 'write');
 
-economy?.event.subscribe(event => hud.setEvent(event));
-purchases.purchase.subscribe(({ playerId, gold }) => hud.flash(playerId, `-${gold}`));
+  const document = balances.for(playerOf(playerId));
 
-const balance = await api.balance({ playerId: player.id, actorId: player.id });
+  document.patch({ gold: (document.get()?.gold ?? 0) - gold });
+  purchases.emit({ playerId, gold });
+}
 ```
 
-Each read is typed by what the owner exports — `typeof sharedDef`, `typeof eventsDef`, the API interface — from a types package the peer installs. Nothing about the shape travels at runtime beyond the shared key names.
+Map persisted documents onto observables in the provider. Persistence and exposure are separate decisions: exporting a function or signal does not make the underlying collection accessible.
 
-## Where each value can be seen
+## Consume the API
 
-| Place | Owner | Survives restart | Peers see it by default | Authoritative |
-|---|---|---|---|---|
-| an observable | this addon | no | no | yes, for what it holds |
-| a db document | this addon | yes | no | yes |
-| the config accessor tree | this addon | yes | no | yes |
-| a shared key, own namespace | this addon | no — map a document onto it | yes, from their mirror | yes |
-| a shared key, a peer's namespace | the peer | no | — | no: a copy; writes are dropped |
-| an event | the sender | no | once, if listening | — |
-| `core.node.state` | the transport | no | yes | the raw mirror, framework keys included |
+```ts
+import { currency, purchase, deductGold } from '@studio/economy';
+
+const stopCurrency = currency.subscribe(updateCurrency);
+const stopPurchase = purchase.subscribe(({ playerId, gold }) => {
+  hud.flash(playerId, `-${gold}`);
+});
+
+await deductGold(player.id, 5, player.id);
+```
+
+Keep the unsubscribe functions for the consuming feature's lifetime. The runtime also releases subscriptions when the consumer stops. Use [`last`](/docs/observable/last) when a screen needs a signal's most recent payload as an observable value.
 
 ## Next steps
 
-- [`core.shared`](../api/shared.md) — the mirror as typed trees
-- [`core.events`](../api/events.md) — broadcasts delivered and forgotten
-- [RPC](/docs/sync/rpc) — request and reply, with `serve<Api>` and `typed<Api>`
-- [Trust model](./trust-model.md) — what the channels do and do not defend against
+- [Public addon APIs](./public-api.md) — exports, imports, availability and errors
+- [Observable values](/docs/observable/observable) — local mutable state and read-only views
+- [Signals](/docs/observable/signal) — transient occurrences and subscription cleanup
+- [Authorization](../api/authorize.md) — validate operations on behalf of players

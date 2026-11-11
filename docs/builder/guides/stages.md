@@ -44,9 +44,11 @@ Place guides under their owning pack's `guides/` directory. Guide and UI compila
 
 ## Translations
 
-Place locale modules under the owning pack's `i18n/` directory. Set `client: false` when translations are needed only by scripts.
+Place locale modules under the owning pack's `i18n/` directory and the [shared runtime instance](/docs/i18n#setup) in `i18n/index.ts`. Set `client: false` when translations are needed only by scripts.
 
 ## UI compilation
+
+Place authored `*.screen.tsx` entries and their UI helpers under the owning behavior pack's `ui/` directory. Screens under `scripts/` are also discovered. The UI stage reserves `ui/` from JSON-template generation and omits that source directory from exported packs while retaining it for script bundling.
 
 UI, guides and client translation output use manifest dependencies to find the owner's resource pack. Set `owner` and `resourcePack` when a project has several possible destinations. A resource pack is required only for features that emit client resources.
 
@@ -56,9 +58,13 @@ See [Experimental Ore screens](/docs/ui/guides/experimental-ore) for project con
 
 ## Script bundling
 
-Each manifest script module supplies its entry, such as `scripts/main.js`. Builder finds the corresponding authored TypeScript or JavaScript source and emits the declared JavaScript file. Source TypeScript is omitted from the exported pack.
+Set the script module's `entry` in the manifest. A path such as `scripts/main.ts` selects that exact source and exports `scripts/main.js`. Builder also accepts `.tsx`, `.mts`, and `.cts` sources. The exported module uses `language: "javascript"`.
 
-Native Minecraft server API imports remain external. JavaScript helper packages, including `@minecraft/vanilla-data` and `@minecraft/math`, are bundled into the script.
+The entry must name the source file exactly: `scripts/main.js` requires that JavaScript file, and `scripts/main.ts` requires that TypeScript file. Give each script module its own output path. If authored JavaScript already occupies a TypeScript entry's output path, rename or move one of the files.
+
+Native Minecraft server API imports remain external. JavaScript helper packages, including `@minecraft/vanilla-data` and `@minecraft/math`, are bundled when used as ordinary libraries.
+
+Manifest `module_name` entries declare external modules. Imports from a @bedrock-core addon's public package exports become client bindings; the provider implementation stays in its own pack. Builder inspects the contract without executing it, including during UI and other build-time evaluation. Client operations require the runtime. [Public addon APIs](/docs/server/guides/public-api) describes supported exports; [addon manifests](./addon-manifests.md#required-and-optional-dependencies) covers addon metadata and native requirements.
 
 ## Next steps
 

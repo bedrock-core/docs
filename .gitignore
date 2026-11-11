@@ -26,3 +26,6 @@ yarn-error.log*
 TODO
 
 /reviews
+
+/.schema-sources
+/static/schemas

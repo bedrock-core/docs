@@ -155,8 +155,8 @@ function Furnace() {
       {/* Baked into the layout: any character, any formatting code. */}
       <Text>{'§fBEDROCK CORE'}</Text>
 
-      {/* Live: 24 cells reserved, one container slot each. */}
-      <Text maxLength={24}>{`holding ${held}`}</Text>
+      {/* Live: one container slot; width reserves layout space. */}
+      <Text width={140} maxLength={24}>{`holding ${held}`}</Text>
 
       <Slot role={'input'} onInsert={({ stack }) => setHeld(stack.typeId)} />
     </Container>
@@ -170,7 +170,7 @@ Dynamic container values use the host's translation context because one containe
 
 
 
-- Don't hardcode `width`/`height` — let `Text` size to its content and rely on the parent panel's `gap`/`padding`.
+- Static text can size to its content. Give changing text a `width` or `minWidth` large enough for its longest expected value; `maxLength` limits characters, not layout width. The compiler reports probed values that outgrow the compiled box.
 - Prefer `key()` / `raw()` over `t()` for player-facing copy: the client resolves them, so one screen serves every language at once.
 - Use Minecraft formatting codes for styling: https://minecraft.wiki/w/Formatting_codes
 
@@ -185,21 +185,22 @@ Dynamic container values use the host's translation context because one containe
 `Text` takes a **single** child of type [`DisplayText`](/docs/i18n/api#displaytext) — `string | RawMessage`. Literal text and localized text ride the same channel, and which one you get is detected rather than declared.
 
 - A **`string`** is auto-detected. If the active translation resolver knows it as a key (a `key()` result, a registry display field, any published `.lang` key), it is localized — the client resolves it in its own language. If nothing resolves it, it paints literally, which is exactly how Bedrock treats an unmatched key anyway.
-- A **`RawMessage`** (a `raw()` result) is always localized. The **client** resolves and fills it — its own language, no length cap, `score`/`selector` parts included.
+- A **`RawMessage`** (a `raw()` result) carries explicit localization data. On client-resolved channels, the client fills it in its own language, including `score` and `selector` parts. Dynamic container labels use the host's resolved text instead.
 
-Rendered text is not length-capped. Server-side resolution only feeds **layout metrics** and wrap routing; what actually paints is always the client's own resolution attempt.
+Literal text respects `maxLength`. Translation keys and client-resolved messages stay whole on form hosts. Dynamic container text is resolved through the host's translation context and bounded to 128 UTF-16 code units. Server-side resolution also feeds layout metrics and wrap routing.
 
 :::note Localization needs an i18n instance
 Localized children resolve through [`@bedrock-core/i18n`](/docs/i18n). Creating your addon's instance is the whole setup — it registers the default translation source, and `render()` injects it (bound to the viewing player) at every root, so `<Text>` measures localized children with no further wiring:
 
 ```tsx
-import bundle from '@bedrock-core/generated/i18n';
 import { createI18n } from '@bedrock-core/i18n';
+import en_US from './en_US';
+import es_ES from './es_ES';
 
-export const i18n = createI18n(bundle);
+export const i18n = createI18n({ en_US, es_ES });
 ```
 
 Inside components, bind [the typed verbs](/docs/i18n/api#the-three-verbs) with [`useTranslation(i18n)`](../hooks/useTranslation.md); outside them, use `i18n.forPlayer(player)` / `i18n.forLocale(locale)`.
 
-The bundle comes from the [i18n stage](/docs/builder/guides/stages#translations); a [CLI](/docs/cli) scaffold has both wired.
+The [i18n stage](/docs/builder/guides/stages#translations) compiles this instance for the owning pack; a [CLI](/docs/cli) scaffold includes the entry.
 :::

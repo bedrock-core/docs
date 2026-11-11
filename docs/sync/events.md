@@ -1,13 +1,13 @@
 ---
 sidebar_position: 5
-description: "Events is the sync subsystem for a happening: one message, delivered to every listening node in the same tick, kept by nobody."
+description: "Broadcast transient events with immediate local delivery and tick-based remote delivery."
 ---
 
 # Events
 
-`Events` is the sync subsystem for a happening: the sender says something happened, every node listening for that sender and name hears it in the same tick, and nothing is stored or replayed.
+`sync.events` broadcasts transient happenings. The sender's own listeners run synchronously; remote listeners receive the queued message over subsequent ticks. Nothing is stored or replayed.
 
-It is the third thing a node does beside pushing a value ([State](./state.md)) and answering a question ([Rpc](./rpc.md)). From an addon, reach it typed through [`core.events`](/docs/server/api/events); this page is the transport underneath.
+This page describes transient payloads in the independent Sync transport. Addon APIs export the observable package's `Signal<T>` contract through [public addon API imports](/docs/server/guides/public-api).
 
 ## Import
 
@@ -20,7 +20,7 @@ import type { Events, EventHandler } from '@bedrock-core/sync';
 ## Usage
 
 ```ts
-sync.events.emit('purchase', { playerId, gold: 5 });          // every realm, this tick
+sync.events.emit('purchase', { playerId, gold: 5 });
 
 const release = sync.events.on('drav0011_economy', 'purchase', (payload, from) => {
   console.warn(`${from} sold for ${String((payload as { gold: number }).gold)}`);
@@ -37,7 +37,9 @@ release();
 sync.events.emit(name: string, payload?: unknown): void
 ```
 
-Announce a happening under this node's id. Handlers this node registered for its own id run first, synchronously, before the message leaves; then one `event` message is broadcast.
+Announce a happening under this node's id. Local handlers receive a [structured copy](./data.md) synchronously, before the remote message is queued. They cannot mutate the caller's source object through that copy. Local handlers share one copied payload; it is not frozen. The remote message is encoded from the caller's payload and follows the same supported-value contract.
+
+Unsupported payloads throw. A remote structured payload requires protocol 3; JSON-compatible events can reach older supported peers. Local delivery has already happened if the later bus send fails.
 
 ### `on`
 
@@ -47,15 +49,19 @@ sync.events.on(namespace: string, name: string, handler: EventHandler): Unsubscr
 type EventHandler = (payload: unknown, from: string) => void;
 ```
 
-Listen for one sender's name. The namespace matched is the envelope's `src`, read from the transport rather than the payload, so a message cannot claim to come from a node that did not send it. A handler may be registered before the sender exists — a subscription is only a filter.
+Listen for one sender's event name. The namespace filter matches the envelope's `src`, independently of the event payload. SyncNode also checks the current discovered running instance. These identifiers are cooperative metadata, not authenticated identities; validate operations that require authority in the owning addon. A handler may be registered before the sender exists — a subscription is only a filter.
 
 ## Notes
 
 - **Nothing is replayed.** A node that was not listening when an event was announced has missed it. A late joiner receives no backlog, unlike [State](./state.md#snapshots-and-late-join).
 - **A handler that throws is caught** and logged against the namespace and name; the others still run.
-- **One `emit` is one message**, subject to the [outbound queue](./protocol.md#outbound-queue-and-rate-limiting). A value that changes every tick belongs in State, where the cost is one publish rather than one message per change.
+- **One `emit` creates one logical envelope**, subject to framing and the [outbound queue](./protocol.md#outbound-queue-and-rate-limiting). Use State or Replication when late readers need the current value. Each state write or publication update also sends a message; these channels do not automatically coalesce application updates.
 - **No reply.** An event has no answer; that is [Rpc](./rpc.md).
 
 ## Wire
 
 One message type, `event`, carrying `{ n: name, p: payload }`. A payload that is not an object with a string `n` is dropped.
+
+## Lifecycle
+
+`SyncNode` starts and stops Events. Stopping clears event handlers, so register them again after restarting the node. Each `on()` unsubscribe function is idempotent.

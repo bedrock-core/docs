@@ -2,55 +2,58 @@
 slug: /
 sidebar_position: 1
 sidebar_label: Overview
-description: "Get two Minecraft addons talking to each other."
+description: "Build addons with typed addon API imports, observable state and owned services."
 ---
 
 # server
 
-Get two Minecraft addons talking to each other.
+Build addons with typed addon API imports, observable state and owned services.
 
 :::caution Beta
-`@bedrock-core/server` is in beta: the API can change between releases. Pin exact versions and read the changelog before upgrading.
+`@bedrock-core/server` is in beta: the API can change between releases. Pin matching versions across packages.
 :::
 
 ## What is @bedrock-core/server?
 
-Every behavior pack runs its scripts in its **own isolated realm**. Two packs in the same world cannot import each other, share a module, or see each other's variables.
+Each behavior pack runs in its own script realm. Public addon APIs let code use normal imports while functions execute in the owning pack and observable values synchronize between packs.
 
-`@bedrock-core/server` builds a framework on top of the one thing that does cross a realm boundary: script events. Addons discover each other at runtime, call each other, share state, and expose their settings and guides through one common surface.
+```ts
+import { getBalance, currency, balanceChanged } from '@studio/economy';
 
+const balance = await getBalance(player.id);
+const currentCurrency = currency.get();
+const stop = balanceChanged.subscribe(updateBalance);
 ```
-world
- ├─ drav0011_economy    serves getBalance over RPC, publishes its config schema
- ├─ drav0011_shop       depends on economy, calls it, publishes its own schema
- └─ someone_leaderboard shop's optional feature lights up because it is present
-```
 
-None of them imported each other. They found each other at runtime.
+Builder reads the installed addon's manifest and public exports and generates client bindings. The owning behavior pack publishes its implementation through `core.register({ manifest, economy: registerModule(API) })`. The runtime owns discovery, availability, calls and subscription cleanup. See [public addon APIs](./guides/public-api.md).
 
-## Install one package
+## Install
 
 <Install pkg="@bedrock-core/server" />
 
-That is the answer for an addon. It is a meta package that pins a matching set of the stack and re-exports everything, so `import { core } from '@bedrock-core/server'` is all you need. Each package underneath stays reachable at its own subpath — `/sync`, `/db`, `/observable` — for when you reach past `core` to the thing itself.
+The umbrella package exposes the runtime. Install libraries such as `@bedrock-core/i18n`, `@bedrock-core/observable` and `@bedrock-core/db` directly when your code uses them. Register the authored manifest once:
 
-The packages underneath are strictly layered and installable on their own if you are building a framework layer of your own: [`@bedrock-core/server-runtime`](./api/runtime.md) (registry, features, shared, events, db, translations, slots), [`@bedrock-core/sync`](/docs/sync) (bus, discovery, RPC, the mirror, events), [`@bedrock-core/db`](/docs/db) (persisted documents) and [`@bedrock-core/observable`](/docs/observable) (the reactive primitive every accessor is).
+```ts
+import { core } from '@bedrock-core/server';
+import manifest from '../manifest.json';
+
+core.register({ manifest });
+```
 
 ## What you get
 
-- **[Registry](./api/registry.md)** — declare `creator` + `pack` once and every other bedrock-core addon sees you, with version, dependencies and display labels. Missing soft dependencies log and fire an event; they never block loading.
-- **[RPC](/docs/sync/rpc)** — typed request/response calls to another addon, with a timeout so an absent peer can never hang your code, and [one rule](./api/authorize.md) a handler applies on behalf of a player.
-- **[Shared](./api/shared.md)** — a flat shape every realm mirrors locally, one observable per key. Reads are synchronous; writes broadcast a delta; only the owner writes.
-- **[Events](./api/events.md)** — a broadcast delivered and forgotten, typed by its payload, so a peer hears that something happened without polling for it.
-- **[Db](./api/db.md)** — persisted documents keyed by target, on whatever dynamic properties the target itself can hold, with versions and lazy migrations. Local: a peer reaches one only through a method you wrote.
-- **[Features](./api/features.md)** — behavior that auto-enables when a condition over the registry becomes true, and auto-disables when it stops being true.
-- **[Translations](./api/translations.md)** — announce your i18n bundle so any addon's UI can resolve and measure your strings.
-- **[Host election](./api/host.md)** — a deterministic rule for "which realm does the work only one realm may do".
+- **[Public addon APIs](./guides/public-api.md)** — async functions, read-only observables and transient signals through package imports
+- **[AddonRegistry](./api/registry.md)** — addon presence, dependencies and display metadata
+- **[Persistence](./guides/persistence.md)** — library-owned documents with schemas and migrations
+- **[Optional integrations](./guides/optional-integrations.md)** — configuration and imported observables with runtime-owned cleanup
+- **[Translations](./api/translations.md)** — localized display metadata and cross-addon translation resolution
+- **[Declarations and services](./api/runtime.md)** — install library services with runtime-owned cleanup
+
+The runtime uses `@bedrock-core/sync` internally. That transport is independently installable for transport implementations and protocol tests.
 
 ## Next steps
 
-- [Installation](./installation.md) — scaffold with the CLI, or install and register by hand
-- [Sharing data between addons](./guides/channels.md) — which of shared, events and RPC carries what, and what stays local
-- [Trust model](./guides/trust-model.md) — what the framework defends against, and what it cannot
-- [`core`](./api/runtime.md) — the runtime reference: `register()`, declarations, slots, registry, features, shared, events, db
-- [sync](/docs/sync) — the transport reference: nodes, discovery, RPC, the mirror, events
+- [Installation](./installation.md) — scaffold or register an addon
+- [Public addon APIs](./guides/public-api.md) — publish and consume typed addon APIs
+- [Sharing data between addons](./guides/channels.md) — choose functions, values and signals
+- [Trust model](./guides/trust-model.md) — ownership and authorization

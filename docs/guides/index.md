@@ -32,6 +32,8 @@ guides.open(player);
 
 `registerGuides()` discovers the guide's compiled entries and registers its public navigation destination. Its optional `{ commands: false }` setting disables the command while keeping `guides.open()` available.
 
+Guides does not require the Catalog browser. Its command and `guides.open(player)` use the same registered destination. Stopping the owning runtime cancels pending entry registration and withdraws the entry.
+
 Prose rides `.lang` values, so the client resolves every paragraph in each player's own language and the runtime's raw-text length limits never apply to guide copy.
 
 ## Install

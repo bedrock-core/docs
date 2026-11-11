@@ -32,9 +32,9 @@ A world also needs compatible shared assets. Minor releases supply a new pack; u
 
 ## Your first screen
 
-A screen lives in a `*.screen.tsx` file under `BP/scripts` and default-exports its component. That is what the [`ui-compiler` stage](/docs/builder/guides/stages#ui-compilation) looks for.
+A screen lives in a `*.screen.tsx` file under `BP/ui` and default-exports its component. The [`ui-compiler` stage](/docs/builder/guides/stages#ui-compilation) discovers these entries and also supports screens under `BP/scripts`.
 
-```tsx title="packs/BP/scripts/welcome.screen.tsx"
+```tsx title="packs/BP/ui/welcome.screen.tsx"
 import { Button, Panel, Screen, Text } from '@bedrock-core/ui';
 
 export default function Welcome(): JSX.Element {
@@ -56,7 +56,7 @@ Show it to a player with [`render()`](./api/render.md):
 
 ```ts title="packs/BP/scripts/main.ts"
 import { render } from '@bedrock-core/ui';
-import Welcome from './welcome.screen';
+import Welcome from '../ui/welcome.screen';
 import { world, type Entity, type Player, type ButtonPushAfterEvent } from '@minecraft/server';
 import { MinecraftEntityTypes } from '@minecraft/vanilla-data';
 
@@ -73,7 +73,7 @@ Builder registers compiled screens automatically. [Installation](./installation.
 
 ## What you get
 
-**A layout solved once** — [`@bedrock-core/flexbox`](/docs/flexbox) solves every rect at build time against a fixed 320 × 210 canvas. No geometry is measured in game, and a host that serves the screen cannot move a control the layout placed.
+**Compiled geometry** — [`@bedrock-core/flexbox`](/docs/flexbox) solves the layout against a fixed 320 × 210 canvas. Compiled controls retain their authored geometry; runtime layout passes can still measure content for wrapping and composition.
 
 **Refusals with names** — each host declares what every kind of component becomes on it. A `<Slider>` outside a `<Form>` or a `<Slot>` outside a container screen fails the build, in that host's own words, instead of drawing something inert.
 
@@ -85,7 +85,7 @@ Builder registers compiled screens automatically. [Installation](./installation.
 
 A `@minecraft/server-ui` form cannot be mutated while open, so a state change never repaints it: the player sees a new snapshot when they press. A container screen has no such limit.
 
-A compiled screen's **shape** is also frozen. Anything that varies declares itself — `maxLength` for a string, `<List max>` for a row count, `visible` for a branch — and everything else is baked. [State](./guides/state.md) covers what that costs.
+A compiled screen's **shape** is also frozen. State probes detect changing text and appearance values; `<List max>` reserves rows and `visible` carries a branch's visibility. `maxLength` only limits literal text. [State](./guides/state.md) covers what those values cost.
 
 If you are new to React, [react.dev/learn](https://react.dev/learn) is the place to start.
 

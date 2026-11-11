@@ -10,7 +10,7 @@ Create page components, define a static route tree, and mount it inside one comp
 
 Local pages are ordinary components. Their content sits inside the navigator's host, so they return controls instead of a second `Screen` or `Form`.
 
-```tsx title="packs/BP/scripts/UI/pages.tsx"
+```tsx title="packs/BP/ui/pages.tsx"
 import { Panel, Text, type JSX } from '@bedrock-core/ui';
 import { CommonActions, Link } from '@bedrock-core/navigation';
 
@@ -31,7 +31,7 @@ export function Details(): JSX.Element {
 
 A `*.screen.tsx` file is an independently compiled host entry. Its static navigator defines which content pages can share that form.
 
-```tsx title="packs/BP/scripts/UI/app.screen.tsx"
+```tsx title="packs/BP/ui/app.screen.tsx"
 import { Panel, Screen, type JSX } from '@bedrock-core/ui';
 import { createStackNavigator, createStaticNavigation } from '@bedrock-core/navigation';
 import { Home, Details } from './pages';
@@ -61,7 +61,7 @@ Run the project's [builder](/docs/builder/guides/stages#ui-compilation) and enab
 ```ts title="packs/BP/scripts/main.ts"
 import type { Player } from '@minecraft/server';
 import { render } from '@bedrock-core/ui';
-import AppScreen from './UI/app.screen';
+import AppScreen from '../ui/app.screen';
 
 export function openApp(player: Player): void {
   render(AppScreen, player);

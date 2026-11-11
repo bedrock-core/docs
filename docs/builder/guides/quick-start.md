@@ -6,13 +6,14 @@ description: "Configure and build a resource pack with a named export destinatio
 
 Create a project containing `config.json` and a pack directory.
 
+Use the [project schema URL or installed schema](./configuration.md#editor-schemas) for editor completion and validation.
+
 ## Configure the project
 
 ```json title="config.json"
 {
-  "$schema": "./node_modules/@bedrock-core/builder/schemas/config.schema.json",
+  "$schema": "https://bedrock-core.drav.dev/schemas/builder/beta/config.schema.json",
   "targetVersion": "1.26.50",
-  "namespace": "example_assets",
   "name": "Example assets",
   "description": "Textures for an addon",
   "authors": ["Example"],
@@ -35,6 +36,7 @@ Builder accepts manifest v3 with string versions. Give each pack and module its 
 ```json title="packs/RP/manifest.json"
 {
   "format_version": 3,
+  "namespace": "example_assets",
   "header": {
     "name": "Example assets",
     "description": "Textures for an addon",

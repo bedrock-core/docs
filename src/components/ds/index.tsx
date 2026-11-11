@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
+import type { SectionStatus } from '../../data/sections';
 import { Icon } from './Icon';
 import styles from './ds.module.css';
 
@@ -18,6 +19,13 @@ export function Badge({ children, tone = 'neutral', style }: BadgeProps): ReactN
       {children}
     </span>
   );
+}
+
+/** Release badge shared by package cards and the section switcher. */
+export function StatusBadge({ status }: { status: SectionStatus }): ReactNode {
+  const tone = status === 'planned' || status === 'deprecated' ? 'neutral'
+    : status === 'beta' ? 'warning' : status.endsWith('-rc') ? 'info' : 'success';
+  return <Badge tone={tone}>{status}</Badge>;
 }
 
 /** Chip for package names and topics; the dot carries the package accent. */
@@ -55,7 +63,7 @@ export interface PackageCardProps {
   /** Text-safe accent for readable labels; decorative accents keep `accent`. */
   accentText?: string;
   /** Short release-state label, e.g. `beta`. `planned` dims the card and disables it. */
-  status?: string;
+  status?: SectionStatus;
   href?: string;
 }
 export function PackageCard({
@@ -69,7 +77,6 @@ export function PackageCard({
   href = '#',
 }: PackageCardProps): ReactNode {
   const planned = status === 'planned';
-  const tone = planned || status === 'deprecated' ? 'neutral' : status === '1.0' ? 'success' : status === '1.0-rc' ? 'info' : 'warning';
   return (
     <Link
       to={planned ? undefined : href}
@@ -87,7 +94,7 @@ export function PackageCard({
           {name}
         </span>
         <span className={styles.spacer} />
-        {status ? <Badge tone={tone}>{status}</Badge> : null}
+        {status ? <StatusBadge status={status} /> : null}
       </div>
       {description ? <p className={styles.desc}>{description}</p> : null}
       {planned ? null : (

@@ -25,7 +25,7 @@ State and effects for your components, plus the few that reach outside them.
 ## Minecraft
 
 - [`usePlayer`](./usePlayer.md) — the player looking at this screen
-- [`useEvent`](./useEvent.md) — subscribe to a Minecraft event signal for as long as the screen is mounted
+- [`useEvent`](./useEvent.md) — subscribe to an addon signal or Minecraft event while a component is mounted
 
 ## Hosts
 

@@ -43,9 +43,9 @@ function Row() {
 This one takes **no arguments** and is bound to the `core` resources. The runtime's [`useTranslation(instance)`](/docs/ui/hooks/useTranslation) takes your addon's i18n instance. They are different functions with the same name; import deliberately.
 :::
 
-Its `resolve` is the *world* resolver, `core.translations.forPlayer(player)` chaining every published bundle, so it localizes another addon's display fields as well as this package's own strings, and an override reaches native modal text as well as painted `.lang` keys. The precedence itself is [`overlay`](/docs/i18n/api#other-exports) from the i18n package.
+Its `resolve` is the *world* resolver, `translations(core).forPlayer(player)` chaining every published bundle, so it localizes another addon's display fields as well as this package's own strings, and an override reaches native modal text as well as painted `.lang` keys. The precedence itself is [`overlay`](/docs/i18n/api#other-exports) from the i18n package.
 
 ## Next steps
 
 - [i18n stage](/docs/builder/guides/stages#translations) — how library resources fold into your bundle
-- [`core.translations`](/docs/server/api/translations) — the published bundles the resolver chains
+- [`translations(core)`](/docs/server/api/translations) — the published bundles the resolver chains

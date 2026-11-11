@@ -12,30 +12,24 @@ description: "last turns an event into a value: the most recent payload from any
 
 ```ts
 import { last } from '@bedrock-core/observable';
-import type { Last, Signal } from '@bedrock-core/observable';
+import type { Last } from '@bedrock-core/observable';
 ```
 
 ## Signature
 
 ```ts
-last<E, O = never>(signal: Signal<E, O>, options?: ObservableOptions<E | undefined> & { on?: O }): Last<E>
+last<E, O = never>(source: Signal<E> | NativeSignal<E, O>, options?: ObservableOptions<E | undefined> & { on?: O }): Last<E>
 ```
 
 ## Parameters
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `signal` <Req /> | `Signal<E, O>` | — | Anything with `subscribe(callback)` — an engine event signal, a `core.events` node, your own |
-| `options.on` | `O` | — | Passed to `subscribe` as its second argument, for a signal that filters (the engine's `EntityEventOptions`) |
+| `source` <Req /> | `Signal<E> \| NativeSignal<E, O>` | — | Standard cleanup-return signal or native callback-removal source |
+| `options.on` | `O` | — | Forwarded to a native source's `subscribe` as its second argument |
 | `options.equals` | `Equals<E \| undefined>` | `Object.is` | What counts as a new payload |
 | `options.label` | `string` | — | Named in the log when a listener throws |
 
-```ts
-interface Signal<E, O = never> {
-  subscribe(callback: (event: E) => void, options?: O): unknown;
-  unsubscribe?(callback: (event: E) => void): void;
-}
-```
 
 ## Returns
 
@@ -71,8 +65,9 @@ const hurt = last(world.afterEvents.entityHurt, { on: { entityTypes: ['minecraft
 ### A peer's event as a value
 
 ```ts
-const purchases = core.events.of<EconomyEvents>('drav0011_economy');
-const lastPurchase = last(purchases.purchase);
+import { purchase } from '@studio/economy';
+
+const lastPurchase = last(purchase);
 
 effect(() => hud.setLastSale(lastPurchase.get()), [lastPurchase]);
 ```
@@ -80,6 +75,6 @@ effect(() => hud.setLastSale(lastPurchase.get()), [lastPurchase]);
 ## Notes
 
 - **Eager.** The subscription is taken when `last` is called, so nothing is missed between creation and the first read; `dispose()` ends it.
-- **Both signal shapes work.** The engine's `subscribe` returns the callback and releases through `unsubscribe(callback)`; the framework's returns a release function. `dispose` tells them apart by identity.
-- **Use it on `afterEvents`, never `beforeEvents`.** A before-event payload is the event in flight; keeping it past the handler is a stale handle.
-- A payload equal to the previous one — by `Object.is` unless `equals` says otherwise — notifies nobody. Engine payloads are fresh objects each time, so every event counts.
+- **Both signal contracts work.** Sources with `unsubscribe` are adapted through `toSignal`, which preserves the returned callback token. Standard `Signal` sources supply their cleanup directly. `dispose()` is idempotent.
+- **Delivery stays in the source's execution context.** The adapter does not defer native before-event callbacks out of their [restricted execution mode](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/entityhurtbeforeeventsignal?view=minecraft-bedrock-stable#subscribe). Payloads and native handles are retained by reference, not copied; validate retained handles before later use.
+- A payload equal to the previous one — by `Object.is` unless `equals` says otherwise — notifies nobody. Use a direct `Signal` subscription when repeated identical payloads must count as separate occurrences.

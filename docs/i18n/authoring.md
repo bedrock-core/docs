@@ -9,7 +9,7 @@ Nested TypeScript objects under `packs/BP/i18n/` are the source of truth for an 
 
 ## Locale files
 
-One module per locale, each default-exporting a nested object:
+Pass locale objects directly to `createI18n` in `i18n/index.ts`, or import them from separate files. A separate locale module default-exports its nested object:
 
 ```ts
 // packs/BP/i18n/en_US.ts
@@ -23,13 +23,13 @@ export default {
 } as const;
 ```
 
-:::caution `as const` is not optional
-It is what lets the compiler infer the key space and the interpolation variables each template requires. Without it every template widens to `string` and you lose typed arguments entirely.
-:::
+Use `as const` on separately exported locale objects to retain literal templates and their interpolation variables. Inline objects passed to `createI18n` retain literal types through its const-generic signature.
 
 The default locale (`defaultLocale`, `en_US` unless configured) defines the key shape and interpolation arguments. Strict mode rejects missing or extra keys and variable drift. With `strict: false`, missing keys use default-locale values and extra keys are dropped with warnings.
 
-Use one `<xx_YY>.ts`, `.js`, `.mts` or `.mjs` module per locale. Locale names are checked against the supported client catalog. Declaration files are ignored.
+Separate locale files use `<xx_YY>.ts`, `.js`, `.mts` or `.mjs`. Locale names are checked against the supported client catalog. Declaration files are ignored. Keep the [shared runtime instance](./index.md#setup) in `i18n/index.ts` alongside the locale files. Builder reads the locale map passed to `createI18n`; other files in that folder are not treated as locale names.
+
+Export one shared `createI18n` instance from the canonical index, named or default. Import the factory from `@bedrock-core/i18n`; import aliases and namespace imports are supported. Builder supplies the owning manifest namespace. An explicitly supplied namespace must match it.
 
 Keys are constrained by what has to survive as both a `.lang` key segment and a TypeScript property:
 
@@ -44,13 +44,13 @@ Keys are constrained by what has to survive as both a `.lang` key segment and a 
 
 Every key lands in the `.lang` files prefixed with the addon's namespace: `shop.bought` becomes `drav0011_shop.shop.bought`. The prefix is what keeps addons from colliding everywhere their text meets — Bedrock merges every installed pack's `.lang` into one world-wide table, and the server runtime merges every addon's published translation tables under the same namespace.
 
-Builder takes the namespace from `config.json`:
+Builder takes the namespace from the owning authored manifest:
 
-```json title="config.json, project metadata"
+```json title="manifest.json (fragment)"
 { "namespace": "drav0011_shop" }
 ```
 
-When using the server framework, match the runtime's `creator_pack` identity. The generated bundle carries this namespace; standalone `compileI18n` callers supply it explicitly.
+When using the server framework, use the owning manifest's explicit namespace, matching runtime registration. The generated bundle carries this namespace; standalone `compileI18n` callers supply it explicitly.
 
 Call sites never spell the namespace. `key()` and `raw()` prepend it at runtime from the bundle's metadata, so renaming the addon's namespace never touches a call site.
 

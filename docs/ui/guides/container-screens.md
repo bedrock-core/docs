@@ -28,7 +28,7 @@ The build reads the root and stamps the host it names — the container's size a
 
 ## A screen
 
-```tsx title="packs/BP/scripts/screens/furnace.screen.tsx"
+```tsx title="packs/BP/ui/furnace.screen.tsx"
 /** @jsxImportSource @bedrock-core/ui */
 import { Button, Card } from '@bedrock-core/ore-styled';
 import { Background, Container, Hotbar, Panel, PlayerInventory, Slot, Text, useState } from '@bedrock-core/ui';
@@ -67,7 +67,7 @@ Three things make it a container screen: the file name ends in `.screen.tsx` (th
 
 A screen written once can serve both hosts: put everything above the root in a shared component, and let each `.screen.tsx` name nothing but its host.
 
-```tsx title="packs/BP/scripts/screens/crafting_block.screen.tsx"
+```tsx title="packs/BP/ui/crafting_block.screen.tsx"
 import { Crafting } from './crafting';
 
 export default function CraftingBlock() {

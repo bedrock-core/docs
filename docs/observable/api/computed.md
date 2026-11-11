@@ -54,15 +54,14 @@ aliveCount.dispose();
 
 ## Examples
 
-### Over a config leaf and a shared key
+### Combine observables
 
-Every accessor in the stack is a `ReadonlyObservable`, so dependencies mix freely:
+Dependencies can be any values with the standard `get()` and `subscribe()` contract:
 
 ```ts
-const total = computed(
-  () => shared.price.get() * config.server.taxRate.get(),
-  [shared.price, config.server.taxRate],
-);
+const quantity = observable(2);
+const unitPrice = observable(5);
+const total = computed(() => quantity.get() * unitPrice.get(), [quantity, unitPrice]);
 ```
 
 ### A derived value that rarely changes
