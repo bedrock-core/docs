@@ -5,7 +5,7 @@ description: "Choices with every option visible inline (no popup): one, or any n
 
 Choices out of several, with every option visible: one, or any number with `multiple`.
 
-`Select` reports submitted indexes inside [`<Form>`](./Form.md), presses on [`<Screen>`](./Screen.md), container-cell interactions on [`<Container>`](./Container.md), and live option values on [`<Experimental_OreUI>`](./Experimental_OreUI.md). [`<Dropdown>`](./Dropdown.md) presents a popup on modal and Ore hosts.
+`Select` reports submitted indexes inside [`<Form>`](./Form.md), presses on [`<Screen>`](./Screen.md), and container-cell interactions on [`<Container>`](./Container.md). [`<Dropdown>`](./Dropdown.md) presents a popup on modal forms.
 
 ## Import
 
@@ -35,8 +35,8 @@ Inside `Form`, `Select` reports the selected option's **index** (a `number`) at 
 | --- | --- | --- | --- |
 | `name`<Req /> | `string` | — | Result key — the selected index, or the indices with `multiple`, appear at `values[name]` in the form's `onSubmit` |
 | `multiple` | `boolean` | `false` | Any number of options may be on at once. On a modal each option is a native toggle of its own, all answering under `name` |
-| `value` | `string`, or `string[]` with `multiple` | — | The chosen options' values, held by the caller instead of by the control. On press-based and Ore screens |
-| `onChange` | `(value: string) => void`, or `(values: string[]) => void` with `multiple` | — | Called with the chosen option's `value`, or every chosen value in option order, on press-based and Ore screens |
+| `value` | `string`, or `string[]` with `multiple` | — | The chosen options' values, held by the caller instead of by the control on press-based screens |
+| `onChange` | `(value: string) => void`, or `(values: string[]) => void` with `multiple` | — | Called with the chosen option's `value`, or every chosen value in option order, on press-based screens |
 | `defaultValue` | `string`, or `string[]` with `multiple` | the first option, or none with `multiple` | Initial selection, matched against an [`Option`](./Option.md)'s `value` |
 | `children` | `JSX.Node` | — | The selectable options, authored as [`Option`](./Option.md) elements. Unlike `Dropdown`'s popup rows, each option here is laid out by the normal flex engine — position it with ordinary layout props (`flex`, `gap`, `width`, …) |
 | `optionBackground` / `optionHover` / `optionSelected` | `string` | — | Group-level default row textures for idle/hover/selected states. Any `Option` can override its own |

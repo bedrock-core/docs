@@ -12,7 +12,7 @@ The top-level surface: showing a screen, the contexts around it, and the records
 - [`endRender(player, options?)`](./render.md#end-a-render-session) — release a player's render session and optionally close native forms
 - [`observeRenderLifecycle(listener, options?)`](./render.md#observe-render-sessions) — observe server-side session starts, replacements and endings
 - [`refreshRender(player)`](./render.md#refresh-an-open-form) — re-present the current form while retaining hook state
-- `createContainerScreen(Screen)` — serve a [container screen](../guides/container-screens.md), from `@bedrock-core/ui/container`
+- `createContainerScreen(Screen)` — serve an [entity or block container screen](../guides/container-screens.md#entity-and-block-screens), from `@bedrock-core/ui/container`
 
 ## Contexts
 

@@ -27,9 +27,9 @@ Runs a Minecraft Bedrock addon's GameTests on a real Bedrock Dedicated Server, h
 ✗ 5 passed, 1 failed   (my-suite, BDS 1.26.45.1, 7.1s)
 ```
 
-The runner downloads the server, boots it, installs your packs into a world, runs one gametest tag, and reads each test's verdict from the server console. It needs no Minecraft client and no manual server download.
+The runner downloads the server, boots it, installs your packs into a world, runs the selected GameTests, and reads each test's verdict from the server console. It needs no Minecraft client and no manual server download.
 
-It needs Node 20 or newer, Windows or Linux (Mojang publishes the dedicated server for those two platforms only), and a behavior pack whose manifest depends on `@minecraft/server-gametest` and whose scripts register tests under the tag you pass.
+It needs Node 20 or newer, Windows or Linux (Mojang publishes the dedicated server for those two platforms only), and a behavior pack whose manifest depends on `@minecraft/server-gametest` and whose scripts register the tests you select.
 
 ## Install
 
@@ -57,6 +57,6 @@ Add `.bds/` to `.gitignore`: that is where the cache, server trees and logs live
 
 ## Next steps
 
-- [`Commands`](./cli.md) — `run`, `fetch`, `where`, every option, exit codes, uncaught script errors
+- [`Commands`](./cli.md) — test selection, IDE events, profiling, pack optimization and exit codes
 - [`Configuration`](./config.md) — `bds-runner.json`, server properties, choosing the build, environment variables
 - [Build in CI](/docs/builder/guides/ci) — build pack exports before running GameTests

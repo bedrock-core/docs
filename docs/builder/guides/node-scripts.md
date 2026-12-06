@@ -4,7 +4,7 @@ description: "Run existing Node filters with BP/RP folder mappings and independe
 ---
 # Node scripts
 
-Run an existing Regolith-style JavaScript entry against selected packs. Prefer [plugins](./plugins.md) for new processing.
+Run a standalone Node entry against selected packs using the Regolith folder convention.
 
 ## Map its folders
 
@@ -65,11 +65,21 @@ Builder validates pack output before publication, locks opted-in data destinatio
 
 Install the filter's dependencies beside its entry as its author specifies. The adapter starts Node; it does not download filters, install requirements or execute other filter runtimes.
 
+For an installed package, use `nodeModule` in place of `script`. Point it to the package's main entry or an exported subpath that runs as a standalone program.
+
+```json
+{
+  "nodeModule": "@example/json-cleaner/cli",
+  "folders": { "BP": "gameplay", "RP": "textures" }
+}
+```
+
 A nonempty `settings` object is the first JSON-encoded argument. A step's `arguments` follow it. `filterDir` changes the base for the script path and supplies `FILTER_DIR`; `nodeArguments` places Node flags before the entry. `ROOT_DIR` points to the original project.
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `script` | `string` | — | Node entry relative to `filterDir` |
+| `nodeModule` | `string` | — | Installed package or exported subpath resolved from `filterDir` |
 | `folders` | `{ BP?: string; RP?: string }` | Infer one unambiguous set | Conventional folders mapped to pack IDs |
 | `dataPath` | `string` | `./data` or empty input | Authored data source |
 | `persistData` | `boolean` | `false` | Save this source's working data after successful publication |

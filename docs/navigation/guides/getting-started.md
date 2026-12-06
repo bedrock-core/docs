@@ -76,8 +76,10 @@ Wrap shared content in a separate `*.screen.tsx` host to make it independently o
 
 Native modal forms and block/entity containers use separate hosts. Declare their published keys in the route tree to reach them through the same navigation API.
 
+Open virtual containers by compiled key alongside action and modal forms. Transitions wait for native closure, and Back reopens the previous destination. Each virtual open creates a separate player-owned session. [Virtual containers](/docs/ui/guides/container-screens#virtual-containers)
+
 ## Next steps
 
 - [Client and server navigation](./client-navigation.md) — eligibility, budgets and checkpoints
 - [Stacks and top tabs](./nesting.md) — combine navigators and select a scope
-- [Core integration](../realm.md) — discover destinations in other addons
+- [@bedrock-core integration](../realm.md) — discover destinations in other addons

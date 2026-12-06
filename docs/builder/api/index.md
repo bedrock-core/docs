@@ -62,7 +62,7 @@ The remaining reference covers specialized build integrations and standalone com
 | [`generateTemplates`](./generateTemplates.md) | Function | Evaluate explicit templates and write JSON |
 | [`defineTemplate`](./defineTemplate.md) | Function | Preserve and optionally categorize document data |
 | [`defineMany`](./defineMany.md) | Function | Build a typed multi-document tuple |
-| [`generateSchemaTypes`](./generateSchemaTypes.md) | Function | Generate editor declarations from Mojang schemas |
+| [`@bedrock-core/bedrock-types`](/docs/generated/bedrock-types) | Types | Native documents and extensible component registries |
 | [`compileI18n`](./compileI18n.md) | Function | Compile a translation library |
 | [`parseLang`](./parseLang.md) | Function | Parse a language table |
 | [`compileGuides`](./compileGuides.md) | Function | Compile localized Markdown/MDX guides |

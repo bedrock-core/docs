@@ -35,7 +35,7 @@ Each screen factory takes `audience: 'op'` to build the operators' set of a guid
 
 ## Resident screen runtime
 
-`screenRoot` defaults to `Screen`. Set it to `Experimental_OreUI` to use the same guide views and navigation graph on the [experimental Ore host](/docs/ui/guides/experimental-ore), with that host's client requirements.
+`screenRoot` defaults to `Screen`.
 
 `guideNavigationScreen` keeps reading inside one client form. Previous/Next replaces the current page; index rows and inline links add a visit. Revisiting a retained page removes the loop, including through pagination. The stack keeps up to five Back destinations and discards older visits. Page content mounts once, and category folding stays on the client. Compilation rejects a guide whose complete bounded history exceeds the native state budget.
 ```tsx
@@ -73,6 +73,6 @@ export function HelpActions() {
 
 ### Generated entries
 
-The builder calls `guideNavigationScreen` for home, index and direct page entries. Each receives the MDX component registry and the complete filtered route tree. A confirmed navigator state takes precedence over the entry's initial page, including when returning through Core.
+The builder calls `guideNavigationScreen` for home, index and direct page entries. Each receives the MDX component registry and the complete filtered route tree. A confirmed navigator state takes precedence over the entry's initial page, including when returning through @bedrock-core.
 
 Translated inline links size their hitboxes to localized text. Build both the behavior and resource packs so runtime snapshots and installed layouts agree.

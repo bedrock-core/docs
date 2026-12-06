@@ -33,6 +33,7 @@ Register once per behavior pack. `registered` and inert API bindings are availab
 | `manifest` | Validated `AddonManifest` |
 | `api` | Imported API modules and provider bindings |
 | `registry` | Addon presence, display metadata and dependency availability |
+| `capabilities` | Shared service coordination and worker scheduling. [Runtime capabilities](../guides/capabilities.md) |
 | `provideService`, `service` | Typed local library service installation and lookup |
 
 Normal addon integrations use [public package imports](../guides/public-api.md). Framework libraries use `api` for callable behavior when the owner is selected dynamically. The API subsystem owns provider bindings, reference lifetimes and consumer subscriptions over RPC, State and Events. Ready export names are advertised through the manifest-backed addon registry. Dataset publications and interests use the registry layer; translations are accessed through [the i18n integration](./translations.md).
@@ -61,7 +62,7 @@ Creating this view does not install or publish the local declaration. Missing ge
 register<O extends RegisterOptions>(options: O): this & Omit<Declared<O>, keyof this>
 ```
 
-The options contain a manifest and any number of declarations. A declaration installs a service and exposes its accessor on Core under the same key. Public API objects use a declaration such as `shop: registerModule(API)`; see [public addon APIs](../guides/public-api.md).
+The options contain a manifest and any number of declarations. A declaration installs a service and exposes its accessor on `core` under the same key. Public API objects use a declaration such as `shop: registerModule(API)`. [Public addon APIs](../guides/public-api.md)
 
 ```ts
 const registered = core.register({
@@ -74,7 +75,7 @@ const registered = core.register({
 registered.config.server.get();
 ```
 
-Registration returns the same Core object, with inferred read-only properties for the declared accessors. Capturing that result gives typed access such as `registered.textureRegistry`. Existing imports of the singleton see the same installed properties at runtime; their static type stays the base Runtime. Re-exporting the typed result is optional.
+Registration returns the same runtime object with inferred read-only properties for the declared accessors. Capturing that result gives typed access such as `registered.textureRegistry`. Existing imports of the singleton see the same installed properties at runtime and keep the base `Runtime` type. Re-exporting the typed result is optional.
 
 Declaration keys cannot replace Runtime members, including `api`, `registry` and `stop`. Choose a domain name for each accessor. Stopping or rolling back registration removes the installed property aliases.
 
@@ -128,7 +129,7 @@ Cleanup stops nested installations in reverse order, invokes the returned `stop`
 core.uninstall(declaration): boolean
 ```
 
-Withdraw one installed declaration and its nested installations. It releases owned services, subscriptions and registration aliases. Repeating withdrawal returns `false`; stopping Core withdraws all remaining installations.
+Withdraw one installed declaration and its nested installations. It releases owned services, subscriptions and registration aliases. Repeating withdrawal returns `false`; stopping @bedrock-core withdraws all remaining installations.
 
 ## Services
 
@@ -148,7 +149,7 @@ Libraries use [`defineRegistry`](./library-registries.md) from `@bedrock-core/se
 
 ## Manifest fields
 
-`AddonManifest` describes authored native v3 fields and Core identity/dependencies. Import the JSON file directly. Builder resolves defaults, inheritance and dependency metadata before compiling it.
+`AddonManifest` describes authored native v3 fields and @bedrock-core identity/dependencies. Import the JSON file directly. Builder resolves defaults, inheritance and dependency metadata before compiling it.
 
 | Access | Meaning |
 | --- | --- |
@@ -156,7 +157,7 @@ Libraries use [`defineRegistry`](./library-registries.md) from `@bedrock-core/se
 | `manifest.header.name`, `.description` | Display text or translation keys |
 | `manifest.header.version` | Pack version |
 | `manifest.metadata?.authors` | Authors |
-| `manifest.dependencies` | Required native and Core dependencies |
+| `manifest.dependencies` | Required native and @bedrock-core dependencies |
 | `manifest.optionalDependencies` | Optional integrations |
 | `manifest.thumbnail` | Catalog artwork |
 

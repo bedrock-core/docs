@@ -91,7 +91,7 @@ request(dst: string, method: string, params?: unknown, options?: RequestOptions)
 interface RequestOptions { timeoutTicks?: number; instanceId?: string }
 ```
 
-Call `method` on addon `dst`. Resolves with its response, or rejects on a handler error or a timeout. `instanceId` restricts accepted replies to that running instance; replies from another addon are ignored. Core API bindings supply the current instance automatically:
+Call `method` on addon `dst`. Resolves with its response, or rejects on a handler error or a timeout. `instanceId` restricts accepted replies to that running instance; replies from another addon are ignored. @bedrock-core API bindings supply the current instance automatically:
 
 ```
 RPC 'getBalance' to 'drav0011_economy' timed out

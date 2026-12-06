@@ -55,7 +55,7 @@ Providing a value **shadows** the injected one for that subtree. Two legitimate 
 
 A host that renders other addons' strings needs a resolver over every published bundle. That is what [`@bedrock-core/config`](/docs/config) does — it renders every registered addon's display fields, so it provides the world resolver:
 
-Install [`registerTranslations()`](/docs/server/api/translations#usage) when registering Core before using `translations(core)`. Your own default i18n instance and normal `Text` rendering work independently of this optional reader.
+Install [`registerTranslations()`](/docs/server/api/translations#usage) when registering @bedrock-core before using `translations(core)`. Your own default i18n instance and normal `Text` rendering work independently of this optional reader.
 
 ```tsx
 import { translations } from '@bedrock-core/server-runtime/i18n';

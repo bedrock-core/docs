@@ -35,6 +35,8 @@ Builder generates a module that imports each screen and registers it, then loads
 
 Registering one component twice with different titles throws: one component is one compiled screen, so render it twice rather than compiling it twice.
 
+Virtual-container registrations use `kind: 'virtual'` and a `container` record containing `namespace`, `layoutId` and the full native `size`, alongside the title and compiled snapshot. The compiler emits this `CompiledScreen` record and Builder loads it automatically; the allocation record is exported as `CompiledContainer`.
+
 ## Reading it back
 
 | Export | Kind | Description |
@@ -43,7 +45,7 @@ Registering one component twice with different titles throws: one component is o
 | `compiledKeyOf` | function | The `<addon>:<name>` key a screen is navigated by |
 | `compiledSnapshotOf` | function | What the build baked: the shape fingerprint, the baked strings, and the carried-visible ordinals |
 | `screenForKey` | function | The component a key names in this bundle, or `undefined` |
-| `compiledScreens` | function | Registered component-backed form screens, in registration order |
+| `compiledScreens` | function | Registered component-backed form and virtual-container screens, in registration order |
 | `screenMetadata` | function | Metadata for all registered screens, including static forms and native containers |
 | `screenMetadataFor` | function | Metadata by exact key, or an unambiguous local bare name |
 

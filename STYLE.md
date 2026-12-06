@@ -107,7 +107,7 @@ Cell rules: types in backticks, `\|` inside unions; Default is `—` when none; 
 - American spelling; always `behavior pack`.
 - No `---` rules. No "we", "our", "us".
 - `## Notes` for behavior facts, `## Limits` for what is not supported. Not `Limitations`, `Caveats`, `Things to know`, `Rules & Restrictions`.
-- Front matter on every page: `sidebar_position` (integer) and `description` (one line; it feeds `llms.txt` and the meta tags).
+- Give every page a one-line `description` for the meta tags and `llms.txt`. Set an integer `sidebar_position` where order matters. Omit it for alphabetically sorted reference pages.
 
 ## Never in a page
 
@@ -137,4 +137,4 @@ For installed executables, use `npx bc-builder`, `yarn bc-builder` and `pnpm exe
 
 ## Checks
 
-`grep` over `docs/**/*.md` must return nothing for: `## Best Practices`, `^---$`, `^- Type:`, `## Next Steps`, `## In This Section`, `behaviour`, `colour`, `labelled`, `centred`, `recognise`, `serialised`, `parameterised`, `github.com/bedrock-core/ui/blob`, `used to`, `no longer`. `✅` and `❌` may appear only inside a table row or a code fence; every other emoji is an error.
+`grep` over `docs/**/*.md` must return nothing for: `## Best Practices`, `^- Type:`, `## Next Steps`, `## In This Section`, `behaviour`, `colour`, `labelled`, `centred`, `recognise`, `serialised`, `parameterised`, `github.com/bedrock-core/ui/blob`, `used to`, `no longer`. `✅` and `❌` may appear only inside a table row or a code fence; every other emoji is an error.

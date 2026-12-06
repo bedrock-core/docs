@@ -1,9 +1,9 @@
 ---
-description: "Popup selection with submitted modal indexes or live Ore option values."
+description: "Popup selection with submitted modal indexes."
 ---
 # Dropdown
 
-Select field with a popup inside a [`Form`](./Form.md) or [`Experimental_OreUI`](./Experimental_OreUI.md) screen. Pressing it opens a scrollable list of [`Option`](./Option.md) children.
+Select field with a popup inside a [`Form`](./Form.md) screen. Pressing it opens a scrollable list of [`Option`](./Option.md) children.
 
 ## Import
 
@@ -24,17 +24,15 @@ import { Dropdown, Form, Option } from '@bedrock-core/ui';
 </Form>
 ```
 
-:::caution Modal and live results
-Inside `Form`, `Dropdown` reports the selected option's **index** at `values[name]` on submit. Inside `Experimental_OreUI`, `onChange` receives the selected option's **string value**.
+:::caution Modal results use indexes
+Inside `Form`, `Dropdown` reports the selected option's **index** at `values[name]` on submit.
 :::
 
 ## Props
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `name` | `string` | — | Required result key inside `Form`; optional on an Ore screen |
-| `value` | `string` | internal state | Controlled option value on an Ore screen |
-| `onChange` | `(value: string, event: UiEvent) => void \| Promise<void>` | — | Receives the selected Ore option value and the owning player's event |
+| `name`<Req /> | `string` | — | Result key in the submitted values |
 | `defaultValue` | `string` | the first option | Initial selection, matched against a [`Option`](./Option.md)'s `value` |
 | `children` | `JSX.Node` | — | The selectable options, authored as [`Option`](./Option.md) elements. Popup rows flow at a fixed row height, so an option's own layout props are ignored here — only its `value`/`label`/style are read |
 | `popupBackground` | `string` | the unstyled placeholder texture | Background texture for the popup surface behind the option list |
@@ -91,10 +89,10 @@ const options = ['Easy', 'Normal', 'Hard'];
 ## Notes
 
 - Inside `Form`, keep `Option` children order stable across renders; the submitted result is an index.
-- Read `Form`'s `values[name]` as an index and map it back to your own array when you need the option value. Ore's live `onChange` receives the option value directly.
+- Read `Form`'s `values[name]` as an index and map it back to your own array when you need the option value.
 - Prefer [`Select`](./Select.md) instead when you want every option visible without an extra tap (e.g. a short radio-style choice).
 - For themed screens, prefer [`@bedrock-core/ore-styled`](/docs/ore-styled/Dropdown)'s `Dropdown` over styling this primitive by hand.
 
 ## Limits
 
-Supported inside `Form` and `Experimental_OreUI`. Action forms and container screens refuse dropdown fields at build time. Keep option values and the compiled option structure stable on an Ore screen.
+Supported inside `Form`. Action forms and container screens refuse dropdown fields at build time.

@@ -41,7 +41,7 @@ State and effects for your components, plus the few that reach outside them.
 
 ## Where the state lives
 
-A form cannot be mutated while open, so a state change never repaints what the player is looking at — they see a new snapshot when they press. A container screen's state belongs to its entity or block and outlives every viewer. Both are covered in [State](../guides/state.md).
+A form cannot be mutated while open, so a state change never repaints what the player is looking at — they see a new snapshot when they press. Entity and block screens keep state on the host between viewers. A virtual container starts a fresh session for its player each time it opens. Both are covered in [State](../guides/state.md).
 
 `usePlayer()` has no answer on a container screen: one compiled layout serves everyone, so the screen learns who is looking from `<Container onOpen>` instead.
 

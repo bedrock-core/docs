@@ -18,7 +18,7 @@ description: "@bedrock-core/ui writes Minecraft Bedrock screens in JSX and compi
 
 A screen is a component. You write it with JSX, flexbox props and hooks, and the build [compiles](./compiler/index.md) it once into the JSON UI that ships in the pack. At runtime nothing sends a layout: showing a screen sends its title and the values that changed, and the client draws it from the pack it already holds.
 
-The root selects the host: [`<Screen>`](./components/Screen.md) is an action form, [`<Form>`](./components/Form.md) a native modal, and [`<Container>`](./components/Container.md) an entity or block container screen. [`<Experimental_OreUI>`](./components/Experimental_OreUI.md) adds a player-owned Ore presentation with live controls and version-matched Windows client resources. Components use the interaction mechanism their host provides. See [Hosts](./guides/hosts.md).
+The root selects the host: [`<Screen>`](./components/Screen.md) is an action form, [`<Form>`](./components/Form.md) a native modal, and [`<Container>`](./components/Container.md) an entity, block or player-owned virtual container screen. Components use the interaction mechanism their host provides. See [Hosts](./guides/hosts.md).
 
 For a pre-themed component set matching vanilla Minecraft's look, see [`@bedrock-core/ore-styled`](/docs/ore-styled). It is optional — pick it up for batteries-included visuals, skip it to style every primitive yourself.
 
@@ -96,5 +96,6 @@ If you are new to React, [react.dev/learn](https://react.dev/learn) is the place
 - [Hosts](./guides/hosts.md) — the three screens and what each can carry
 - [Components](./components/components.md) — every built-in component
 - [Hooks](./hooks/hooks.md) — state, effects and the Minecraft-specific hooks
+- [Animate compiled screens](./guides/animations.md) — clips, playback triggers, and supported targets
 - [Compiler](./compiler/index.md) — how a screen becomes JSON UI
 - [API](./api/api.md) — `render()`, contexts and the compiled-screen registry

@@ -37,7 +37,7 @@ export default function Settings(): JSX.Element {
 import { Button, Dropdown, Form, Input, Option, Select, Slider, Text, Toggle } from '@bedrock-core/ui';
 ```
 
-[`<Toggle>`](./Toggle.md), [`<Select>`](./Select.md) and [`<Option>`](./Option.md) work on the supported hosts through their own mechanisms. [`<Input>`](./Input.md), [`<Slider>`](./Slider.md) and [`<Dropdown>`](./Dropdown.md) report submitted values here and support live edits on [`<Experimental_OreUI>`](./Experimental_OreUI.md). Action forms and container screens refuse those fields. See [Hosts](../guides/hosts.md).
+[`<Toggle>`](./Toggle.md), [`<Select>`](./Select.md) and [`<Option>`](./Option.md) work on the supported hosts through their own mechanisms. [`<Input>`](./Input.md), [`<Slider>`](./Slider.md) and [`<Dropdown>`](./Dropdown.md) report submitted values here. Action forms and container screens refuse those fields. See [Hosts](../guides/hosts.md).
 
 ## Props
 
@@ -71,7 +71,7 @@ The build enforces these, with a message naming the fix.
 
 - **Exactly one submit.** A modal has no built-in submit control, so the screen declares one: `<Form.Button type={'submit'}>`. At most one `<Form.Button type={'exit'}>` beside it.
 - **No nested root.** A `<Form>` inside a `<Form>`, or a `<Screen>` or `<Container>` inside one, is refused. Mix the two form kinds across separate screens, never nested.
-- **Only what this host can draw.** A [`<Slot>`](./Slot.md) or a plain press with a handler is refused here by name — a modal draws its typed controls plus its own two actions and nothing else.
+- **Only what this host can draw.** A modal accepts [compiled client presses](./Button.md#what-a-press-does). A [`<Slot>`](./Slot.md) or a `Button` with a server handler raises a host error.
 
 ## Notes
 

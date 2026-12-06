@@ -33,7 +33,7 @@ Use type imports from `@minecraft/server` in public declarations. A block addres
 
 Required references reject when unavailable; nullable references use the declared missing value. A reference allowing both `null` and `undefined` uses `undefined` for absence. Arguments are resolved before invoking the provider. Native handles keep their normal engine lifetime and methods. Snapshot containers freeze while handles remain live.
 
-Minecraft owns native handles independently of Core registration. Closing API transports and subscriptions does not itself remove Minecraft entities or blocks. A retained handle follows its SDK validity rules. A later decode resolves the address again, while an existing handle keeps its own lifetime.
+Minecraft owns native handles independently of @bedrock-core registration. Closing API transports and subscriptions does not itself remove Minecraft entities or blocks. A retained handle follows its SDK validity rules. A later decode resolves the address again, while an existing handle keeps its own lifetime.
 
 State and event payloads resolve references when decoded. A cached state snapshot does not refresh merely because an entity is removed or a block changes. Read the handle's native validity where available, and obtain a fresh reference when needed. Use observable state for changes that subscribers must receive explicitly.
 
@@ -51,7 +51,7 @@ export async function inventorySlot(entity: Entity, index: number): Promise<Cont
 
 A consumer receives a real `ContainerSlot` and calls native methods locally. It can forward a received container or slot through another API. A plain-bundler consumer cannot transfer an untracked locally acquired container or slot: expose an `Entity` or `Block` plus the slot index instead. Locally acquired entity/block components carry their own SDK owner fields and need no acquisition trace to encode.
 
-A block-inventory lookup follows the current block at its location. Minecraft controls whether a retained native handle remains invalid or becomes valid after replacement; Core imposes no additional lifetime. Missing inventories resolve as unavailable, while malformed paths, invalid slot indexes and wrong component classes reject.
+A block-inventory lookup follows the current block at its location. Minecraft controls whether a retained native handle remains invalid or becomes valid after replacement; @bedrock-core imposes no additional lifetime. Missing inventories resolve as unavailable, while malformed paths, invalid slot indexes and wrong component classes reject.
 
 ## Native value snapshots
 

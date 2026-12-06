@@ -28,7 +28,7 @@ What the ui-compiler stage bakes: the catalog screen and the page the manifest b
 | Export | Kind | Description |
 | --- | --- | --- |
 | `CATALOG_PAGE_AREA` | constant | The same page rectangle exported by `@bedrock-core/catalog`, for use as `Embed`'s `area` |
-| `registerCatalogPage(Page)` | function | Schedule publication from the default Core runtime |
+| `registerCatalogPage(Page)` | function | Schedule publication from the default @bedrock-core runtime |
 | `publishCatalogPage(runtime, Page)` | function | Publish from an explicitly registered runtime |
 | `pages(runtime)` | function | Read and publish addon page references |
 | `addonPageReference(Page)` | function | Derive reserved page values and entry-point targets |

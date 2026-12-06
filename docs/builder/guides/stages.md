@@ -52,10 +52,6 @@ Place authored `*.screen.tsx` entries and their UI helpers under the owning beha
 
 UI, guides and client translation output use manifest dependencies to find the owner's resource pack. Set `owner` and `resourcePack` when a project has several possible destinations. A resource pack is required only for features that emit client resources.
 
-Screens rooted at `Experimental_OreUI` also package version-matched client resources. The `experimentalOre` object accepts `clientRoot` for the Windows Minecraft Content directory, `resourceRoots` for fallback resource packs and `dynamicTextures` for PNGs selected by live image values. The selected output RP takes priority over fallback roots. These settings are used only when the build contains an Ore screen.
-
-See [Experimental Ore screens](/docs/ui/guides/experimental-ore) for project configuration, the supported client target and runtime limits.
-
 ## Script bundling
 
 Set the script module's `entry` in the manifest. A path such as `scripts/main.ts` selects that exact source and exports `scripts/main.js`. Builder also accepts `.tsx`, `.mts`, and `.cts` sources. The exported module uses `language: "javascript"`.
@@ -64,7 +60,7 @@ The entry must name the source file exactly: `scripts/main.js` requires that Jav
 
 Native Minecraft server API imports remain external. JavaScript helper packages, including `@minecraft/vanilla-data` and `@minecraft/math`, are bundled when used as ordinary libraries.
 
-Manifest `module_name` entries declare external modules. Imports from a @bedrock-core addon's public package exports become client bindings; the provider implementation stays in its own pack. Builder inspects the contract without executing it, including during UI and other build-time evaluation. Client operations require the runtime. [Public addon APIs](/docs/server/guides/public-api) describes supported exports; [addon manifests](./addon-manifests.md#required-and-optional-dependencies) covers addon metadata and native requirements.
+Manifest `module_name` entries declare external modules. Imports from an @bedrock-core addon's public package exports become client bindings; the provider implementation stays in its own pack. Builder inspects the contract without executing it, including during UI and other build-time evaluation. Client operations require the runtime. [Public addon APIs](/docs/server/guides/public-api) describes supported exports; [addon manifests](./addon-manifests.md#required-and-optional-dependencies) covers addon metadata and native requirements.
 
 ## Next steps
 

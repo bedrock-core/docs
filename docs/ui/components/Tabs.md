@@ -41,18 +41,20 @@ import { Tabs } from '@bedrock-core/ui';
 | --- | --- | --- | --- |
 | `header`<Req /> | `JSX.Element` | — | The header while this tab is not the chosen one |
 | `headerSelected` | `JSX.Element` | `header` | The header while it is |
+| `animationId` | `string` | — | Names the header press and selection state for [animation bindings](../guides/animations.md#bind-playback) |
+| `onPress` | `ClientAction` | — | Runs a client action when the header is pressed, alongside selecting the tab |
 
 Both inherit [control props](./control-props.md). A header is drawn on its face: the face fills the tab, and `header` or `headerSelected` sits on it. [`@bedrock-core/ore-styled`](/docs/ore-styled/Tabs)'s `Tabs` sets all three faces from the theme and takes a label instead of a drawn header.
 
 ## What it costs
 
-A tab change costs no press, no re-present and no payload: each header is a client-side toggle and its pane is drawn **inside** the chosen state. Nothing outside the toggle observes which tab is open, so nothing has to be told when it changes.
+A tab change costs no press, no re-present and no payload. Each header is a client-side toggle and its pane is drawn inside the chosen state.
 
 What you pay instead is pack size. Every tab's content is in the tree at once, so N tabs draw N times the controls — paid once at build and nothing at runtime, which is what makes tabs essentially free however many there are.
 
 ## When it is a screen instead
 
-What you give up is exactly what "the server never hears it" means: no handler runs on a switch, and nothing outside the group can know which tab is open. A tab whose content depends on the switch is a screen change, not a tab — use [`<Link>`](/docs/navigation/components/Link) or `navigate()`.
+Switching tabs runs no server handler. Use [`<Link>`](/docs/navigation/components/Link) or `navigate()` for content that requires a server-side screen change.
 
 ## Notes
 

@@ -36,18 +36,16 @@ It is also what a component throws when it asks [`useMechanism`](../hooks/useMec
 
 The tree breaks the container-screen rules. The cases:
 
-- a `<Container>` handed to `render()`, or a form handed to `createContainerScreen`
+- an entity or block container handed to `render()`, or a form or virtual container handed to `createContainerScreen()`
 - a container-only control — [`<Slot>`](../components/Slot.md), [`<SlotGrid>`](../components/SlotGrid.md) — outside a `<Container>`
-- a `<Container>` naming neither `entity` nor `block`, or both
-- more container slots than a block-hosted screen's 54-slot cap
+- a `<Container>` declaring zero or multiple hosts among `entity`, `block` and `virtual`
+- an allocation that exceeds a block or virtual container's 54-slot capacity
 - content that does not fit the 320 × 210 canvas, which a container screen cannot scroll past
 - a hook that needs a player where one compiled layout serves every player
 
 ## ModalFormError
 
-The tree breaks the modal rules: a regular `<Button>` inside a `<Form>`, a `Form.*` field outside one, no submit button, or more than one.
-
-A native modal draws only its typed fields plus its submit and exit buttons. Mix the two form kinds across separate screens, never nested.
+A modal requires exactly one submit `Form.Button` and allows one exit `Form.Button`. A `Button` with a server handler is invalid inside the form. Use a [client action](../components/Button.md#what-a-press-does) for a press that plays an animation while the modal stays open.
 
 ## SerializationError
 

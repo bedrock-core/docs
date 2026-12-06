@@ -37,11 +37,11 @@ A container screen has no such limit: a handler renders and the slots settle in 
 
 An explicit [`refreshRender(player)`](../api/render.md#refresh-an-open-form) closes and re-presents an open form with its existing hook state. It is available to libraries or server events that need an immediate new presentation.
 
-## A container screen's state belongs to its entity or block
+## Container screen state
 
-One layout serves every viewer of a container screen. Its state is written to the host after each render and read back at the next open, so it outlives every viewer — and effects run exactly while somebody is looking, because the fibers exist exactly then.
+Entity and block screens store state on the host and read it at the next opening. Virtual screens start with a fresh player-owned session on each open. Effects run while a screen is being viewed.
 
-That is also why a container screen has no `usePlayer()`: one compiled layout serves everyone, and the screen learns who is looking from `onOpen` instead.
+The compiler evaluates container layouts without a player. Read the acting player from `event.player` in a handler such as `onOpen`. [Container screen state and handlers](./container-screens.md#state-and-handlers)
 
 ## Reacting to something outside the screen
 

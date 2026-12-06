@@ -1,9 +1,9 @@
 ---
-description: "A press: a handler on a screen or a container screen. A form's own submit and exit are Form.Button."
+description: "Run a server handler or a client action on press."
 ---
 # Button
 
-A press.
+Run a server handler or a compiled client action when a player presses the button.
 
 ## Import
 
@@ -25,26 +25,33 @@ Buttons are sized intrinsically from their content plus the button's built-in pa
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `onPress` | `(event: PressEvent) => unknown \| Promise<unknown>` | — | Runs on the press, with the player who pressed; see below |
+| `onPress` | `((event: PressEvent) => unknown) \| ClientAction` | — | Runs a server handler or a compiled client action |
+| `animationId` | `string` | — | Names a [client press](../guides/animations.md#bind-a-press-by-id) when `onPress` is omitted or uses a client action |
 | `children` | `JSX.Node` | — | What the button shows — a `Text`, an `Image`, or a row of both |
 | `backgroundHover` | `string` | `background` | Texture drawn while the player hovers |
 | `backgroundPressed` | `string` | `background` | Texture drawn while the button is being pressed |
 | `backgroundLocked` | `string` | `background` | Texture drawn while the button is disabled |
+| `hitSlop` | `number` | `0` | Extra clickable pixels on each side, outside the layout and background. Use a finite, nonnegative value |
 | `hug` | `boolean` | `false` | Draw the press around what its children draw rather than in the box the layout solved, so it covers exactly the glyphs the client shows. For a press in a line of hugging text, which is what [`<Trans>`](./Trans.md) draws. Action forms only |
 
 Inherits [control props](./control-props.md). Every state texture falls back to `background`, and `background` falls back to the blank-canvas placeholder, so one texture styles all four states.
 
 ## What a press does
 
-A press is one of three things, and each is its own component.
+Choose a press action supported by the screen's host.
 
 | Component | What happens | Where |
 | --- | --- | --- |
-| `<Button onPress>` | your handler runs, with the player who pressed | [`<Screen>`](./Screen.md) and [`<Container>`](./Container.md) |
+| `onPress={handler}` | your server handler runs with the player who pressed | [`<Screen>`](./Screen.md) and [`<Container>`](./Container.md) |
+| `onPress={Animation.play(clip)}` | a client action plays the clip and leaves the screen open | Compiled screens, including [`<Form>`](./Form.md) |
 | `<Form.Button type={'submit'}>` | the native modal submits, and [`<Form onSubmit>`](./Form.md) receives every value | [`<Form>`](./Form.md) |
-| `<Form.Button type={'exit'}>` | the screen is left: the modal's dismiss, or the way out of a container screen | `<Form>` and `<Container>` |
+| `<Form.Button type={'exit'}>` | dismiss the modal | `<Form>` |
 
-A handler is **script**: only this realm can run it, so the build cannot describe where the press leads. The form's two controls are routed by the engine itself, so nothing reaches script for them at all.
+Pass the handle from [`useExit()`](../hooks/useExit.md) directly to a container button's `onPress` to close it on the client.
+
+A script handler runs in the addon's realm. The engine routes `Form.Button` to the modal's submit or exit action.
+
+Use `Animation.play(clip)` or `Animation.reset(clip)` directly as the `onPress` value for [client playback](../guides/animations.md#play-and-reset-on-press). A button with only `animationId` emits the matching client press event.
 
 When the press simply opens another screen, reach for [`<Link>`](/docs/navigation/components/Link) instead — its destination is data the build reads off the tree, which is what lets a screen of presses be [described to another addon](/docs/navigation/references#compiled-references).
 
@@ -53,8 +60,8 @@ When the press simply opens another screen, reach for [`<Link>`](/docs/navigatio
 What the press *is* depends on the [host](../guides/hosts.md):
 
 - On `<Screen>` it is a form entry the engine reports back by index.
-- On `<Container>` it is an item taken and put straight back — which is also why `event.host` is the entity or block that owns the screen there, and why there is none on a form.
-- On `<Form>` there is no generic press at all: a modal has its own two actions and nothing else, so a handler is refused there by name.
+- On `<Container>`, a hidden item routes the press to the handler. `event.host` identifies the entity, block, or virtual screen's player. [Container screen handlers](../guides/container-screens.md#state-and-handlers)
+- A client action uses a native press and reserves no form entry or container slot. Use `Form.Button` for a modal's submit and exit actions.
 
 Every handler in the library takes one event object — see [Handler events](../guides/handler-events.md).
 

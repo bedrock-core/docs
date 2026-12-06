@@ -15,14 +15,14 @@ import { render } from '@bedrock-core/ui';
 ## Signature
 
 ```ts
-function render(root: JSX.Element | FunctionComponent, player: Player, options?: RenderOptions): void
+function render(root: JSX.Element | FunctionComponent, player: Player, options?: RenderOptions): boolean | Promise<boolean>
 ```
 
 ## Parameters
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `root`<Req /> | `FunctionComponent \| JSX.Element` | — | The screen: a component or element whose root is [`<Screen>`](../components/Screen.md) or [`<Form>`](../components/Form.md) |
+| `root`<Req /> | `FunctionComponent \| JSX.Element` | — | A compiled [`<Screen>`](../components/Screen.md), [`<Form>`](../components/Form.md) or [`<Container virtual>`](../guides/container-screens.md#virtual-containers) |
 | `player`<Req /> | `Player` | — | Who sees it |
 | `options` | `RenderOptions` | `{}` | See below |
 
@@ -32,7 +32,7 @@ function render(root: JSX.Element | FunctionComponent, player: Player, options?:
 
 ## Returns
 
-`void`
+`boolean | Promise<boolean>` indicates whether the presentation request was accepted. When a virtual container must close first, the promise waits for native closure. A superseding render or explicit close cancels a pending request and returns `false`. Acceptance does not acknowledge that the client has painted the screen.
 
 ## The screen has to be compiled
 
@@ -40,7 +40,7 @@ The [`ui-compiler` stage](/docs/builder/guides/stages#ui-compilation) compiles t
 
 If the running behavior pack has no registration for the screen, `render()` throws [`UncompiledScreenError`](./errors.md#uncompiledscreenerror).
 
-A [`<Container>`](../components/Container.md) is refused too, with `ContainerScreenError`: a container screen belongs to an entity or a block and is served by `createContainerScreen` instead.
+Entity and block [`<Container>`](../components/Container.md) roots use `createContainerScreen`. Virtual container roots use `render()` and require the beta virtual-container API.
 
 ## debug
 
@@ -65,7 +65,7 @@ export function openWelcome(player: Player): void {
 
 ## Scrolls
 
-Content renders into a single full-screen **root scroll** by default, which scrolls when it overflows. For independent scroll regions compose [`<Scroll>`](../components/Scroll.md); a form supports two of them beside the root.
+Forms render into a single full-screen **root scroll** by default, which scrolls when it overflows. For independent scroll regions compose [`<Scroll>`](../components/Scroll.md); a form supports two of them beside the root.
 
 ## Notes
 
@@ -105,14 +105,16 @@ Navigation subscribes to these events to maintain its own destination state. The
 
 ## End a render session
 
-`endRender(player, options?)` releases the player's render tree and session. It closes native forms by default and emits an `ended` notification when a session exists.
+`endRender(player, options?)` releases the player's render tree and session. It closes the native form or virtual container by default and emits an `ended` notification when a session exists.
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `close` | `boolean` | `true` | Also close the player's native forms |
+| `close` | `boolean` | `true` | Also close the player's native form or virtual container |
 | `reason` | `RenderEndReason` | `'closed'` | Reason reported to render lifecycle observers |
 
 An adapter can use `endRender(player, { close: false, reason: 'released' })` when another host accepts a handoff and owns the form that remains open.
+
+`releaseRender(player)` requests virtual-container closure and returns `Promise<void>` while it closes, or `undefined` when no virtual presentation exists. Await it before an external host opens another native screen. `render()` and Navigation already handle that ordering.
 
 ## Refresh an open form
 

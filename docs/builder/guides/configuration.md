@@ -116,7 +116,7 @@ Minecraft scripting APIs and installed addon packages use `module_name` authorin
 { "dependencies": [{ "module_name": "@minecraft/server" }] }
 ```
 
-Minecraft APIs retain native `module_name` requirements. Addon packages export their owning manifest; Builder reads its UUID, version and Core namespace to connect native pack loading and runtime resolution. See [addon manifests](./addon-manifests.md) for dependency forms and native output.
+Minecraft APIs retain native `module_name` requirements. Addon packages export their owning manifest; Builder reads its UUID, version and @bedrock-core namespace to connect native pack loading and runtime resolution. See [addon manifests](./addon-manifests.md) for dependency forms and native output.
 
 ## Metadata defaults
 
@@ -187,13 +187,26 @@ The development example uses the Windows installation path configured by the pro
 | `export` | `Record<string, string>` | — | Exact destination for every configured pack |
 | `api` | `string \| false` | `"dist/api"` | Publish the declared addon API package here; `false` disables package emission |
 | `cache` | `boolean` | `true` | Reuse verified compilations and JSON checks |
-| `validation` | `"strict" \| "warn" \| "skip"` | `"warn"` | Handle content schema violations as errors, warnings, or skip schema checks |
-
-All validation modes check pack manifests and JSON syntax. The default `warn` reports schema violations with their file and JSON pointer and continues to export, allowing content beyond the bundled schemas' coverage. Set `strict` to reject schema violations, or `skip` to check syntax without loading the schema catalog. Resource-pack sound definitions support bare sound paths and named sound objects.
+| `validation` | `"strict" \| "warn" \| "skip"` | `"warn"` | Handle document type violations as errors or warnings, or skip type checks |
+| `creatorToolsValidation` | `"strict" \| "warn" \| "skip"` | `"skip"` | Run Mojang Creator Tools before export |
 | `watch.debounceMs` | `number` | `100` | Delay used to coalesce input changes |
 | `watch.paths` | `string[]` | `[]` | Additional project-relative inputs |
 
 API publication applies to projects that export public addon entries and their owning manifests from `package.json`. Its destination must be separate from pack sources and native pack destinations. The package and packs share destination locks and [rollback on publication failure](./build-process.md#pack-publication); files update sequentially. Set `api` per profile when development and distribution builds need different destinations. See [public addon APIs](/docs/server/guides/public-api#publish-the-api-package) for package contents and consumer setup.
+
+### Content validation
+
+All validation modes check pack manifests and JSON syntax. Builder selects the installed `@bedrock-core/bedrock-types` release for `targetVersion`. The default `warn` reports type violations and unavailable releases while allowing export. Set `strict` to require matching types and reject type errors. Use `skip` for syntax and manifest checks.
+
+<PackageCommands
+  npm="npm install -D @minecraft/creator-tools"
+  yarn="yarn add -D @minecraft/creator-tools react@18"
+  pnpm="pnpm add -D @minecraft/creator-tools"
+/>
+
+The Yarn command includes the React peer used by the Creator Tools CLI.
+
+Set `creatorToolsValidation` to `"warn"` to report findings for the assembled behavior and resource packs. Use `"strict"` to block export on Creator Tools errors or if the CLI cannot complete. This setting is independent of `validation`. [Creator Tools validation rules](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/mctoolsvalreference/validationrulesindex?view=minecraft-bedrock-stable)
 
 ## Stage selection
 

@@ -102,7 +102,7 @@ class SyncNode {
 | [`events`](./events.md) | No replay or retained payload | Announce a transient happening |
 | [`replication`](./replication.md) | Only explicit watches retain foreign publications | Publish a complete dataset with opt-in local retention |
 
-Core uses Sync replication for [library registries](/docs/server/api/library-registries), while owning their schemas, compatibility checks and provider selection. Sync itself assigns no registry meaning to a publication key.
+@bedrock-core uses Sync replication for [library registries](/docs/server/api/library-registries), while owning their schemas, compatibility checks and provider selection. Sync itself assigns no registry meaning to a publication key.
 
 Application payloads use the [data value contract](./data.md). Protocol 3 preserves collections, sparse arrays, exact numeric values, binary views, shared references and cycles; JSON-compatible messages can use protocols 1 and 2.
 

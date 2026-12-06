@@ -4,7 +4,7 @@ description: "Convert Regolith configuration into builder profiles, review diagn
 ---
 # Migrate from Regolith
 
-Convert a Regolith project's configuration into builder profiles, built-in stages and explicit pack destinations.
+Convert a Regolith project's configuration into Builder profiles, ordered Node steps and explicit pack destinations.
 
 ## Preview the conversion
 
@@ -30,15 +30,12 @@ The text output contains a proposed configuration and diagnostics. `--json` retu
 | Regolith `formatVersion` `1.4.0` or `1.8.0` | `bedrockCore.formatVersion` `1.0.0`, with the source `regolith` section retained |
 | Project metadata and other tool sections | Preserved; singular `author` becomes `authors` when no author list exists |
 | Profile references | Flattened with cycle detection |
-| Verified `@bedrock-core` manifest, generator, guides, i18n, UI compiler and bundler filters | Built-in stages with supported settings; absent and disabled stages stay disabled |
-| `core` filter | Shared settings merged into stages, with generator opt-in preserved |
+| Local `runWith: "nodejs"` filters | Script definitions and ordered steps with their configured settings and arguments |
+| `dataPath` | Shared authored data source for converted Node steps |
 | `watchPaths` | Each selected profile's `watch.paths` |
-| Bundler `tsConfigPath` | Bundler `tsconfig`; script entry selection remains owned by pack manifests |
-| Manifest `manifestPath` and `pretty` | Project-relative manifest selection, inheritance and output formatting |
-| Generator pack paths, local UI screen modules, guides and i18n data paths | Project-relative paths instead of Regolith workspace paths |
 | Local and exact exports | Explicit per-pack paths; local defaults use `build/<project-name>_bp` and `_rp` |
 
-Supported @bedrock-core wrappers are recognized by verified repository identity or canonical script paths. Other local modules and forks need an explicit mapping such as `--filter manifest=manifest` or `--filter core=core`, after verifying their built-in equivalent. A mapping does not adapt or execute custom code. Pinned versions produce a warning because stages use the installed builder implementation.
+Converted steps run after `prepare` in profile order. Built-in stages start disabled so the converted profile runs the configured filters. File-based migration also detects the default Regolith data directory at `./packs/data` when it exists.
 
 The file-based command requires source packs inside the project, valid v3 manifests, and unique pack and module UUIDs. Manifest modules determine behavior/resource classification, including arbitrary pack IDs. See [Microsoft's manifest reference](https://learn.microsoft.com/minecraft/creator/reference/content/addonsreference/packmanifest?view=minecraft-bedrock-stable) for manifest fields.
 
@@ -71,7 +68,6 @@ Destinations cannot overlap source packs, one another, the project root or prote
 | `--profile name` | Select a profile; repeatable, with all profiles selected by default |
 | `--target-version value` | Supply the intended Minecraft target version |
 | `--export profile:pack=path` | Replace a profile's export map; repeat for every pack |
-| `--filter id=stage` | Declare a verified equivalent for a local filter or fork; accepts `core`, `manifest`, `generator`, `guides`, `i18n`, `ui-compiler` or `bundler` |
 | `--write` | Save a complete conversion |
 | `--output path` | With `--write`, create a sibling configuration |
 | `--json` | Print configuration, diagnostics and readiness as JSON |
@@ -79,7 +75,7 @@ Destinations cannot overlap source packs, one another, the project root or prote
 
 ## Save the configuration
 
-Use the same profile, metadata, filter and destination options from the reviewed preview when adding `--write`.
+Use the same profile, metadata and destination options from the reviewed preview when adding `--write`.
 
 <PackageCommands
   npm="npx bc-builder migrate config.json --write --output config.builder.json"
@@ -103,24 +99,11 @@ In-place writes retain the original content in `config.json.regolith.bak`. Exist
 
 The conversion changes configuration. Project code, pack manifests, imports, TypeScript aliases and declaration references are separate inputs and are not rewritten.
 
-Review manifest script entries before building. Builder selects script entry points from manifests; `tsconfig.files` and `include` do not select them. Manifest stage selections retain their project-relative files and `extends` chains. Guides keep locale-relative include/exclude patterns, while content, screen and component paths resolve against the authored project.
-
-Include the declarations needed by the project in its TypeScript configuration:
-
-| Generated types | Default location |
-| --- | --- |
-| Generator | `.bedrock-core/generated/mc/globals.d.ts` |
-| Guides | `.bedrock-core/generated/guides` |
-| Translations | `.bedrock-core/generated/i18n` |
-| UI screen keys | `.bedrock-core/generated/ui` |
-
-Generated guides use `@bedrock-core/generated/guides`. Translations use an authored `createI18n({ en_US, es_ES })` instance in `i18n/index.ts`; Builder compiles its runtime data internally. Use the configured generator declaration path when it differs from the default.
+Install each local Node filter's dependencies before building. Review the script entries in its output manifests. Configure [built-in stages](./stages.md) explicitly for transformations you want Builder to perform.
 
 ## Limits
 
-Conditions, shell commands, filter CLI arguments, parallel groups, repeated or reordered built-in stages, and custom filters require manual configuration using trusted TS/JS plugins or separate profiles. Unknown properties and unsupported settings are reported at their configuration paths, including inside referenced profiles.
-
-Standalone Node programs can be configured as named script plugins with profile steps; [Node scripts](./node-scripts.md) describes working folders and arguments. Use [module plugins](./plugins.md) for code receiving builder context. `--filter` only identifies a verified built-in equivalent.
+Regolith remote filters, including `url` and `npm` definitions, require manual configuration. The same applies to other runtimes, conditions, shell commands, runtime argument forwarding and parallel groups. Review the diagnostics at their source configuration paths. An installed Node package with a standalone entry can use [`nodeModule`](./node-scripts.md#install-and-invoke-the-script).
 
 ## Validate the migrated project
 
@@ -154,7 +137,7 @@ if (result.ready) {
 }
 ```
 
-Use configured pack IDs in `exports`. [`migrateRegolithConfig`](../api/migrateRegolithConfig.md) transforms an already parsed configuration without inspecting files; pass `packKinds` for arbitrary pack IDs and any required metadata. [`migrateRegolithProject`](../api/migrateRegolithProject.md) adds manifest inspection, type inference, local-wrapper verification and destination checks. [`writeMigration`](../api/writeMigration.md) applies the same guarded write rules as the CLI.
+Use configured pack IDs in `exports`. [`migrateRegolithConfig`](../api/migrateRegolithConfig.md) transforms an already parsed configuration. Pass `packKinds` for arbitrary pack IDs. [`migrateRegolithProject`](../api/migrateRegolithProject.md) adds manifest inspection, local entry checks and destination checks. [`writeMigration`](../api/writeMigration.md) applies the same guarded write rules as the CLI.
 
 ## Next steps
 

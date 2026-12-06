@@ -36,7 +36,7 @@ screens.reference('shop_ui:guide');   // A static reference, when one exists.
 ```ts
 interface ScreenMetadata {
   readonly key: string;
-  readonly kind: 'action' | 'modal' | 'block' | 'entity' | 'custom';
+  readonly kind: 'action' | 'modal' | 'block' | 'entity' | 'virtual' | 'custom';
   readonly parameters?: ScreenParameters;
 }
 
@@ -45,13 +45,13 @@ interface OwnedScreen extends ScreenMetadata {
 }
 ```
 
-The owner is the publishing Core realm. The UI namespace in a key can differ from that realm's id. Use `find(owner, name)` to discover its actual key instead of constructing one from the owner id.
+The owner is the publishing @bedrock-core realm. The UI namespace in a key can differ from that realm's id. Use `find(owner, name)` to discover its actual key instead of constructing one from the owner id.
 
-Local metadata is available immediately after the generated registrations run. Foreign metadata is read synchronously from Core's replicated mirror, so a peer can be absent until its announcement arrives. Lookups return copies of their data. Duplicate keys are ambiguous even when the publishers have different realm ids.
+Local metadata is available immediately after the generated registrations run. Foreign metadata is read synchronously from @bedrock-core's replicated mirror, so a peer can be absent until its announcement arrives. Lookups return copies of their data. Duplicate keys are ambiguous even when the publishers have different realm ids.
 
-A registry entry describes a destination; it does not make a native container programmatically openable. Use [`register()`](./realm.md#register-a-host-entry-point) to add an entry point with an opener. Catalog manifest-page publishing belongs to [`@bedrock-core/catalog/integration`](/docs/catalog/page).
+Virtual containers open for a player by compiled key. Entity and block containers open through interaction with their host. Use [`register()`](./realm.md#register-a-host-entry-point) to add an entry point with an opener. Catalog manifest-page publishing belongs to [`@bedrock-core/catalog/integration`](/docs/catalog/page).
 
-## Local metadata without Core
+## Local metadata without @bedrock-core {/* #local-metadata-without-core */}
 
 ```ts
 import { screenMetadata, screenMetadataFor } from '@bedrock-core/ui-runtime';
@@ -111,6 +111,6 @@ An empty contract accepts no parameters. An absent contract accepts plain-data p
 
 ## Compiled references
 
-A data-only screen record contains its compiled title, entry values and declarative press actions. The builder registers these records through the renderer's `registerStaticScreens()` API. `navigate()` can open them without a component or a Core runtime.
+A data-only screen record contains its compiled title, entry values and declarative press actions. The builder registers these records through the renderer's `registerStaticScreens()` API. `navigate()` can open them without a component or an @bedrock-core runtime.
 
-Core publishes drawable records alongside screen metadata. It presents a reference locally when possible and contacts the owning realm when a destination needs its code. Caller history remains owned by the navigation library.
+@bedrock-core publishes drawable records alongside screen metadata. It presents a reference locally when possible and contacts the owning realm when a destination needs its code. Caller history remains owned by the navigation library.

@@ -31,8 +31,8 @@ Handlers are props, like everywhere else in this library. They are matched to th
 | `name` | `string` | — | What addon logic calls this cell: `container.getItem('output')` reaches it instead of a counted index. Own slots only, and unique within a screen — see [Naming a cell](#naming-a-cell) |
 | `role` | `'both' \| 'input' \| 'output'` | `'both'` | What an interactive slot lets the player do; see [Roles](#roles) |
 | `interactive` | `boolean` | `true` | Whether the player can move items through the slot at all. `false` draws an inert cell — the item shows, but no take, place or drop reaches it, and `role` does not apply |
-| `onInsert` | `(event: SlotEvent) => void` | — | Runs after an item arrives. `event.stack` is what landed, `event.player` who put it there, `event.host` the entity or block that owns the screen, `event.container` its own cells |
-| `onRemove` | `(event: SlotEvent) => void` | — | Runs after the slot empties. `event.stack` is what left, `event.player` who took it, `event.host` the entity or block that owns the screen, `event.container` its own cells |
+| `onInsert` | `(event: SlotEvent) => void` | — | Runs after a player inserts an item, with the inserted stack and the container event fields |
+| `onRemove` | `(event: SlotEvent) => void` | — | Runs after a player removes an item, with the removed stack and the container event fields |
 | `collection` | `string` | — | A JSON UI collection to read instead of the screen's own — `inventory_items`, `hotbar_items`, or any collection the engine exposes. Given one, the slot is **foreign**: it draws `collection[index]`, takes no slot of the screen's own container, and the runtime never polls it |
 | `index` | `number` | — | The cell within `collection` to draw. Required, and only legal, alongside `collection`; an integer `>= 0` |
 
@@ -44,7 +44,7 @@ Inherits [control props](./control-props.md). Leave `width` and `height` alone �
 - `input` — items go in and do not come back out. A furnace's fuel slot.
 - `output` — items may be taken and nothing put in. A furnace's result.
 
-A role is enforced **server-side, by the runtime**, never by the engine: a container gives no way to veto a move, so a forbidden one is undone a tick later rather than prevented.
+The runtime enforces the role after the engine moves an item. Entity and block screens detect moves by polling. Virtual screens receive native item-change events. [Container screen handlers](../guides/container-screens.md#state-and-handlers)
 
 An `output` slot with no result holds the runtime's marker item, so it is never empty — a shift-click can only auto-place into an empty or matching slot, so bulk-dumping into an output slot is blocked outright, with no flicker. Its compiled cell swaps to an empty fake while the marker sits there, so the marker is never rendered, hovered or takeable; a real result swaps the interactive cell back in.
 
@@ -52,7 +52,7 @@ A role is ignored on a foreign or locked slot. Q drops nothing from any containe
 
 ### Naming a cell
 
-A screen's own cells are reached through `event.container` inside the component and through `screen.container(host)` outside it — the engine's own [`Container`](https://learn.microsoft.com/minecraft/creator/scriptapi/minecraft/server/container), addressed by index or by name; see [Reaching the cells](../guides/container-screens.md#reaching-the-cells). A `name` is how one particular cell is picked out of them:
+Use `event.container` to access a screen's own cells by name or index. For entity and block screens, `screen.container(host)` exposes the cells to addon code outside the screen. [Reaching the cells](../guides/container-screens.md#reaching-the-cells)
 
 ```tsx
 {/* The nine inputs are interchangeable, so none of them is named. */}
@@ -85,7 +85,7 @@ Buttons are not nameable: a press is delivered to its own handler, so there is n
 
 ### Own versus foreign
 
-An **own** slot (no `collection`) is a cell of the screen's own container: it is allocated a container index, the runtime polls it, and `role` enforces `input` / `output` a tick later by undoing a forbidden move. A **foreign** slot (`collection` + `index`) reads some other collection at an author-given index; it is never allocated and never polled, so `role` has no meaning there and combining the two throws.
+An **own** slot uses a cell from the screen's allocation and supports `input` and `output` roles. A **foreign** slot uses `collection` and `index` to display a cell from another collection. The engine manages its inventory moves. [Rendering other containers](../guides/container-screens.md#rendering-other-containers)
 
 `interactive` applies to both. Because a container slot's take and place are one combined engine action, a slot can never be take-only or place-only at the client — only fully interactive (with `role` governing the runtime undo) or, with `interactive={false}`, fully inert.
 

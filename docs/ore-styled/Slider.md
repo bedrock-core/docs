@@ -1,5 +1,5 @@
 ---
-description: "A themed numeric slider for modal forms and live Ore screens."
+description: "A themed numeric slider for modal forms."
 ---
 # Slider
 
@@ -15,7 +15,7 @@ import { Slider } from '@bedrock-core/ore-styled';
 
 ## Usage
 
-Inside [`<Form>`](/docs/ui/components/Form), the value arrives on submit under `name`. Inside [`<Experimental_OreUI>`](/docs/ui/components/Experimental_OreUI), use `value` and `onChange` for live edits.
+Inside [`<Form>`](/docs/ui/components/Form), the value arrives on submit under `name`.
 
 ```tsx
 <Form onSubmit={({ values }) => console.warn(values.volume)}>
@@ -24,13 +24,13 @@ Inside [`<Form>`](/docs/ui/components/Form), the value arrives on submit under `
 </Form>
 ```
 
-It is [`Slider`](/docs/ui/components/Slider) with the [theme](./theme.md)'s track, progress fill and thumb textures applied, plus a caption above it. Modal fields report on submit; Ore fields deliver live edits.
+It is [`Slider`](/docs/ui/components/Slider) with the [theme](./theme.md)'s track, progress fill and thumb textures applied, plus a caption above it. Fields report on submit.
 
 ## Props
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `name` | `string` | ? | Required result key inside `Form`; optional on an Ore screen |
+| `name`<Req /> | `string` | — | Result key in the submitted values |
 | `label` | `string` | — | Caption rendered above the slider |
 | `min`<Req /> | `number` | — | Minimum selectable value; the left end of the track |
 | `max`<Req /> | `number` | — | Maximum selectable value; the right end of the track |
@@ -59,10 +59,10 @@ Inherits every prop of [`Slider`](/docs/ui/components/Slider) — the track, pro
 
 ## Notes
 
-On `Form`, the native thumb hitbox is fixed at 16 ? 16. The Ore host uses its own live-control presentation.
+The native thumb hitbox is fixed at 16 × 16.
 
-A modal reports its values together on submit. An Ore screen supports controlled `value` and live `onChange`; see the [experimental host guide](/docs/ui/guides/experimental-ore).
+A modal reports its values together on submit.
 
 ## Limits
 
-Supported inside `Form` and `Experimental_OreUI`. Action forms and container screens refuse this field at build time.
+Supported inside `Form`. Action forms and container screens refuse this field at build time.

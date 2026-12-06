@@ -1,11 +1,11 @@
 ---
 sidebar_position: 2
-description: "sync.discovery finds the other bedrock-core nodes in the world and keeps a live list of them."
+description: "sync.discovery finds the other @bedrock-core nodes in the world and keeps a live list of them."
 ---
 
 # Discovery
 
-`sync.discovery` finds the other bedrock-core nodes in the world and keeps a live list of them.
+`sync.discovery` finds the other @bedrock-core nodes in the world and keeps a live list of them.
 
 Script events are ephemeral: a pack that loads after another has already announced never hears that announce. Discovery solves that two ways — every node re-announces on a heartbeat, and a freshly started node broadcasts a `whois` that prompts existing peers to announce straight back. A TTL sweep drops peers that go quiet.
 

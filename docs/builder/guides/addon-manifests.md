@@ -19,7 +19,7 @@ Enable `resolveJsonModule` in the project's TypeScript configuration. Builder re
 
 ## Declare identity and metadata
 
-The self-contained `AddonManifest` type describes native v3 fields and Core authoring extensions. JSON imports fit the type directly.
+The self-contained `AddonManifest` type describes native v3 fields and @bedrock-core authoring extensions. JSON imports fit the type directly.
 
 ```json title="packs/BP/manifest.json"
 {
@@ -69,26 +69,26 @@ Explicit manifest fields win over defaults. Module versions default to the selec
 
 The authored and exported manifest headers keep those literal keys. Each pack resolves them from its own `texts/<locale>.lang` file. A BP and RP may have different display values even when they share a namespace.
 
-Core registry display fields and addon UI use `<namespace>.pack.name` and `<namespace>.pack.description` in the shared client language catalog. Builder emits those lookups automatically so two addons can show different names in the same UI. They are display references, not values to put in a manifest header. Authored locale objects do not include the namespace prefix.
+@bedrock-core registry display fields and addon UI use `<namespace>.pack.name` and `<namespace>.pack.description` in the shared client language catalog. Builder emits those lookups automatically so two addons can show different names in the same UI. They are display references, not values to put in a manifest header. Authored locale objects do not include the namespace prefix.
 
 ## Additional fields and validation
 
 | Field | Rule |
 | --- | --- |
-| `namespace` | Required Core addon identity; lowercase letters, digits and underscores, excluding `minecraft` |
-| `dependencies[].namespace` | Selects a local pack; references between scripted addons also require Core registration |
+| `namespace` | Required @bedrock-core addon identity; lowercase letters, digits and underscores, excluding `minecraft` |
+| `dependencies[].namespace` | Selects a local pack; references between scripted addons also require @bedrock-core registration |
 | `optionalDependencies` | Same dependency objects as `dependencies`; creates no native load requirements |
 | `thumbnail` | PNG path inside the owning behavior pack or selected local resource pack |
 | `extends` | Builder-only relative manifest inheritance |
 | `dependencies[].module_name` | External addon or Minecraft scripting API; Builder resolves native requirements |
 
-A BP/RP pair may share its namespace. A behavior pack's reference to its own namespace selects the paired resource pack; the resource pack can reference the behavior pack the same way. These are native pack links and create no Core self-dependency. References to another namespace select its behavior pack, or a unique resource pack when no behavior pack exists. Multiple resource candidates require an explicit UUID. Core dependencies cannot include the same addon as both required and optional. A Minecraft scripting API dependency cannot carry a Core namespace. Native author names stay in `metadata.authors`.
+A BP/RP pair may share its namespace. A behavior pack's reference to its own namespace selects the paired resource pack; the resource pack can reference the behavior pack the same way. These are native pack links and create no @bedrock-core self-dependency. References to another namespace select its behavior pack, or a unique resource pack when no behavior pack exists. Multiple resource candidates require an explicit UUID. @bedrock-core dependencies cannot include the same addon as both required and optional. A Minecraft scripting API dependency cannot carry an @bedrock-core namespace. Native author names stay in `metadata.authors`.
 
 Builder validates native v3 semantic versions and pack structure. Inheritance and project defaults resolve before source imports are compiled. Authoring fields are stripped from exported native manifests. Module declarations become native `module_name`/version requirements before script imports are compiled.
 
 ## Required and optional dependencies
 
-Declare an addon once in the manifest to connect native pack loading and Core dependency resolution:
+Declare an addon once in the manifest to connect native pack loading and @bedrock-core dependency resolution:
 
 ```json title="Shop manifest.json (fragment)"
 {
@@ -101,7 +101,7 @@ Declare an addon once in the manifest to connect native pack loading and Core de
 
 Minecraft scripting API entries stay native `module_name` requirements. Builder infers an omitted version from the installed package without executing package code. Minecraft type-package prereleases include their game target: `@minecraft/server-gametest@1.0.0-beta.1.26.50-stable` produces native version `1.0.0-beta`. A supplied version is an explicit override.
 
-Other module entries identify external addons, normally Core addons. Their installed packages expose the addon's primary authored manifest through a standard package export:
+Other module entries identify external addons, normally @bedrock-core addons. Their installed packages expose the addon's primary authored manifest through a standard package export:
 
 ```json title="Economy package.json (fragment)"
 { "exports": { "./manifest.json": "./packs/BP/manifest.json" } }
@@ -109,17 +109,17 @@ Other module entries identify external addons, normally Core addons. Their insta
 
 For packages with several BPs, export each API from inside its owning pack and expose that pack's manifest as an explicit package subpath, such as `./stats/manifest.json`. A dependency on `@studio/addons/stats` resolves the closest exported manifest above that entry's runtime source. Subpaths in another BP need their own required or optional declaration; a root dependency covers entries owned by its own BP. See [public addon APIs](/docs/server/guides/public-api#packages-with-several-behavior-packs) for the complete layout.
 
-Builder reads that manifest's UUID, version and scripted addon namespace. The dependency version comes from an explicit requirement, then the exported manifest's header, then package.json. A Core-aware addon exports the authored manifest with its namespace; the native Minecraft export has those authoring fields removed.
+Builder reads that manifest's UUID, version and scripted addon namespace. The dependency version comes from an explicit requirement, then the exported manifest's header, then package.json. An @bedrock-core-aware addon exports the authored manifest with its namespace; the native Minecraft export has those authoring fields removed.
 
-Shop's native export receives Economy's UUID/version requirement. Shop's bundled manifest retains Economy's namespace, which becomes a Core registry requirement. Ordinary npm libraries are handled through package.json and imports; a manifest module entry must describe an addon or native scripting API.
+Shop's native export receives Economy's UUID/version requirement. Shop's bundled manifest retains Economy's namespace, which becomes an @bedrock-core registry requirement. Ordinary npm libraries are handled through package.json and imports; a manifest module entry must describe an addon or native scripting API.
 
-Import a @bedrock-core addon's public API through its normal package exports. Builder replaces these imports with typed client bindings; the provider's implementation stays in its own behavior pack. Functions use RPC, state handles read synchronized snapshots, and event handles subscribe to the provider. This also applies to optional addons. Minecraft scripting API imports remain native engine imports.
+Import an @bedrock-core addon's public API through its normal package exports. Builder replaces these imports with typed client bindings; the provider's implementation stays in its own behavior pack. Functions use RPC, state handles read synchronized snapshots, and event handles subscribe to the provider. This also applies to optional addons. Minecraft scripting API imports remain native engine imports.
 
-The same forms work in `optionalDependencies`. Optional records stay available to Core imports and create no native Minecraft load requirement.
+The same forms work in `optionalDependencies`. Optional records stay available to @bedrock-core imports and create no native Minecraft load requirement.
 
-### Native and Core dependencies
+### Native and @bedrock-core dependencies {/* #native-and-core-dependencies */}
 
-A UUID/version record is a native pack requirement. For an external scripted addon, adding `namespace` declares a Core integration at that address:
+A UUID/version record is a native pack requirement. For an external scripted addon, adding `namespace` declares an @bedrock-core integration at that address:
 
 ```json title="manifest.json (fragment)"
 {
@@ -131,9 +131,9 @@ A UUID/version record is a native pack requirement. For an external scripted add
 }
 ```
 
-A plain UUID reference remains native even when its target happens to register Core. A namespace-only reference, such as `{ "namespace": "studio_library" }`, resolves a configured local pack. A link between two scripted addons retains the target namespace for Core discovery. BP/RP pair links and resource references resolve to native UUID/version records. Local references can omit their version; external UUID requirements include it.
+A plain UUID reference remains native even when its target happens to register @bedrock-core. A namespace-only reference, such as `{ "namespace": "studio_library" }`, resolves a configured local pack. A link between two scripted addons retains the target namespace for @bedrock-core discovery. BP/RP pair links and resource references resolve to native UUID/version records. Local references can omit their version; external UUID requirements include it.
 
-The dependency declares intent. Availability is confirmed by the target's Core runtime registration and existing runtime metadata. Sharing a BP/RP namespace, using Builder, importing a library or announcing a raw Sync peer does not create another Core registration. [Registry](/docs/server/api/registry) describes presence, missing dependencies and RPC-ready registrations.
+The dependency declares intent. Availability is confirmed by the target's @bedrock-core runtime registration and existing runtime metadata. Sharing a BP/RP namespace, using Builder, importing a library or announcing a raw Sync peer does not create another @bedrock-core registration. [Registry](/docs/server/api/registry) describes presence, missing dependencies and RPC-ready registrations.
 
 ## Export a public API
 

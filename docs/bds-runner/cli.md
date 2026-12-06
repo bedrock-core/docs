@@ -5,7 +5,8 @@ description: "The bc-bds commands, every run option, what a run does, exit codes
 # Commands
 
 ```text
-bc-bds run --packs <dir> --tag <tag> [options]   run a suite
+bc-bds run --packs <dir> <selection> [options]   run selected GameTests
+bc-bds capabilities                              print supported IDE protocol features
 bc-bds optimize --packs <dir> --out <dir>        pack built packs into archives
 bc-bds fetch                                     download and cache the server
 bc-bds where                                     show which build will be used, and from where
@@ -15,10 +16,16 @@ bc-bds where                                     show which build will be used, 
 
 ## `run` options
 
+Choose exactly one selection with `--tag`, `--test`, `--tests-file` or `--all`.
+
 | Option | Effect |
 | --- | --- |
 | `--packs <dir>` | One pack or a directory containing built packs. Repeatable. Required |
-| `--tag <tag>` | The gametest tag to run. Required |
+| `--tag <tag>` | Run all tests registered under this tag |
+| `--test <class:name>` | Run one registered test by its full identifier |
+| `--tests-file <path>` | Run the tests named in a JSON array of identifiers |
+| `--all` | Run the default native test set |
+| `--events` | Stream versioned JSON events for an IDE integration |
 | `--expect-registered <n>` | Fail unless the engine announces exactly `n` tests. Catches a suite that silently failed to register |
 | `--known-failure <id>` | A test that is expected to fail. Repeatable. It is reported but does not make the run red |
 | `--allow-script-errors` | Report uncaught script errors without failing the run. See [Uncaught script errors](#uncaught-script-errors) |
@@ -30,8 +37,45 @@ bc-bds where                                     show which build will be used, 
 | `--fresh` | Recreate the server tree and world from scratch |
 | `--keep-alive` | After the results, keep the server running so you can join it. See [Looking at the plots](#looking-at-the-plots) |
 | `--offline` | Never download. Fail if the server is not already cached |
+| `--profile` | Capture native CPU profiles and diagnostics while the test suite runs |
+| `--profile-dir <dir>` | Capture destination; implies `--profile`. Defaults to a unique folder under `.bds/logs/profiles/` |
+| `--debug` | Enable the Minecraft script debugger and wait for an editor connection before running tests |
+| `--debug-port <n>` | Debugger TCP port; implies `--debug`. Default `19144` |
+| `--debug-timeout <seconds>` | Maximum wait for debugger attachment. Default `120` |
 | `--quiet` | Do not echo server output while the run is in progress |
 | `--json <path>` | Also write the result as JSON: tag, server version, duration, per-test verdicts, regressions, uncaught script errors, and any infrastructure error |
+
+### Native profiling
+
+<PackageCommands
+  npm="npx bc-bds run --packs build/test --tag example --profile --profile-dir .bds/profiles/latest"
+  yarn="yarn bc-bds run --packs build/test --tag example --profile --profile-dir .bds/profiles/latest"
+  pnpm="pnpm exec bc-bds run --packs build/test --tag example --profile --profile-dir .bds/profiles/latest"
+/>
+
+The runner starts the native script profiler and diagnostics capture before the test set,
+stops them after the verdicts, and copies the files reported by that server into the capture
+directory. `captures.json` lists the `.cpuprofile` and `.mcstats` files. Existing captures and
+captures from other server processes are preserved. A requested capture that produces no
+CPU profile or diagnostics file fails the run.
+
+This path runs `script profiler` and `script diagnostics` console commands. The Minecraft
+debugger's Profiler controls use its debugger connection and can produce captures mapped
+back to TypeScript. Use the extension's Profiler panel after attaching for that workflow.
+
+`--json` also includes the capture paths. VS Code opens CPU profiles directly; the Minecraft
+Bedrock Debugger extension provides diagnostic replay. Profiling changes execution cost,
+so collect ordinary timings separately from profiling runs.
+
+### Debugger attachment
+
+`--debug` enables outbound script debugging for that run and waits for the Minecraft Bedrock
+Debugger extension before starting the tests. Configure a `minecraft-js` attachment with
+`mode: "listen"` and the selected debugger port. The server connects to the editor on localhost.
+Set `targetModuleUuid`
+to the script module UUID and point `sourceMapRoot` and `generatedSourceRoot` at the built
+scripts directory. Combine `--debug` with `--keep-alive` to inspect the running world after
+the results. Normal runs leave debugging disabled unless the project configuration enables it.
 
 ### Build selection options
 
@@ -138,10 +182,10 @@ It restores the file tree, not the sources: JSON comes back minified and without
 2. Reuses the selected named or version-named server instance, copying its build from the cache when needed. Writes `server.properties` and `config/default/permissions.json`. See [Named instances](./config.md#named-instances).
 3. On the first run for that tree, boots the server once to generate the world, then turns Beta APIs and the flat generator on in `level.dat`. Every later run is a single boot.
 4. Deletes the world's chunks so tests start on unmodified terrain, replaces the isolated server's development packs with the selected packs, and writes the world pack references. World-local pack copies are removed so they cannot shadow this deployment.
-5. Boots the server, adds a ticking area around the origin so the playerless world simulates, and runs `gametest runset <tag>`.
+5. Boots the server, adds a ticking area around the origin so the playerless world simulates, and runs the selected tests. Tag selections use `gametest runset <tag>`. Individual and file selections use `gametest run` for each identifier.
 6. Waits until every announced test has a verdict, the server has been quiet for `--idle` seconds, or `--timeout` elapses. Then stops the server and prints the verdicts.
 
-The full console transcript of every run is written to `.bds/logs/<timestamp>-<tag>.log`; named instances include the instance name before the tag. The summary prints the path.
+The full console transcript of every run is written to `.bds/logs/<timestamp>-<selection>.log`; named instances include the instance name before the selection. The summary prints the path.
 
 ## Looking at the plots
 

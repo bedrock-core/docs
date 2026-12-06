@@ -61,7 +61,7 @@ const Root = createStackNavigator({
 });
 ```
 
-`<Link screen={'Settings'} />` and `useNavigation().navigate('Settings')` use the same alias. [Core integration](/docs/navigation/realm) adds discovery and cross-addon transport.
+`<Link screen={'Settings'} />` and `useNavigation().navigate('Settings')` use the same alias. [@bedrock-core integration](/docs/navigation/realm) adds discovery and cross-addon transport.
 
 Standalone compiled entry points also support `<Link to={'shop:settings'} />`, `replace` and `<Link back />`. Those links use server destination history and can be serialized as static references. See [destination operations](/docs/navigation/navigate).
 

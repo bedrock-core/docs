@@ -18,7 +18,7 @@ import type { Envelope, BusOptions, SendOptions, EnvelopeHandler, Unsubscribe } 
 
 ## One channel
 
-Every bedrock-core message in the world travels on a single script-event channel:
+Every @bedrock-core message in the world travels on a single script-event channel:
 
 ```
 namespace : bedrock-core

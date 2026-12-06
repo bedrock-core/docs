@@ -1,10 +1,10 @@
 ---
 sidebar_position: 13
-description: "Inspect aggregated JSON syntax and schema validation failures."
+description: "Inspect aggregated pack content validation failures."
 ---
 # ContentValidationError
 
-The error thrown when final JSON syntax or matching document schemas fail.
+The error thrown by pack content validation for invalid JSON or failures in an enabled strict check.
 
 ## Import
 
@@ -20,7 +20,7 @@ import { ContentValidationError } from '@bedrock-core/builder/validation';
 | `name` | `string` | `ContentValidationError` |
 | `message` | `string` | Formatted pack/file/pointer diagnostics |
 
-Each diagnostic carries `pack`, a pack-relative `file` path, JSON `pointer` and `message`. A syntax error can use an empty pointer and report an offset instead.
+Each diagnostic carries `pack`, a pack-relative `file` path, JSON `pointer` and `message`. A syntax error can use an empty pointer and report an offset. Document type errors include the TypeScript diagnostic `code`.
 
 ## Usage
 
@@ -38,7 +38,3 @@ try {
   throw error;
 }
 ```
-
-## Notes
-
-Unavailable upstream schemas appear in validation coverage. JSON syntax/schema checks do not prove assets, Molang, UI bindings or in-game behavior.

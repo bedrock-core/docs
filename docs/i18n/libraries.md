@@ -21,7 +21,7 @@ Discovery rules:
 - **The walk is transitive and sees through non-declaring packages** — a declarer may sit behind an umbrella that declares nothing itself, like `@bedrock-core/config` behind `@bedrock-core/ui`.
 - **Resolution follows Node's rules**: nearest `node_modules` first, then ancestors.
 - **`devDependencies` count only at the addon root** — transitive devDependencies are not installed.
-- **Several packages may share one namespace** (the whole bedrock-core family publishes under `core`). Their trees are merged; a key two packages define with *different* values is a build error naming both.
+- **Several packages may share one namespace** (the @bedrock-core family publishes under `core`). Their trees are merged; a key two packages define with *different* values is a build error naming both.
 - A library declaring `bedrockCore.i18n` whose directory has no `<xx_YY>.ts` files is a warning, not an error. A library namespace of `vanilla` is rejected.
 
 ## Overriding a library string

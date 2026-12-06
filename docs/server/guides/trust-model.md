@@ -15,7 +15,7 @@ Installing a pack is trusting it. The framework defends against a buggy pack and
 
 From the third fact: the framework cannot be patched, hooked or code-injected by another pack. Its functions live in the realm that imported it; no message reaches them except through handlers the runtime itself registered.
 
-From the first two: everything the framework holds as *data* can be spoofed. Any pack can announce a schema under another addon's namespace, answer an RPC as any node, write any mirror key, or overwrite a dynamic property directly — the last one without touching bedrock-core at all.
+From the first two: everything the framework holds as *data* can be spoofed. Any pack can announce a schema under another addon's namespace, answer an RPC as any node, write any mirror key, or overwrite a dynamic property directly — the last one without using @bedrock-core.
 
 ## What follows
 

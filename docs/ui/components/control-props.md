@@ -64,6 +64,10 @@ These apply to a component **as a child** inside a flex container.
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `background` | `string` (resource-pack texture path, e.g. `'textures/ui/my_panel'`) | none — nothing is drawn behind the element | Resource-pack texture drawn behind the element, filling its computed layout box. It sits below the element's own content and its children, so a plain `Panel` can be given a surface without wrapping it in a themed component. Left unset, no background layer is drawn at all |
+| `alpha` | `number \| AnimationTrack<number>` | — | Opacity in 0..1 on a compiled screen |
+| `offset` | `AnimationVector \| AnimationTrack<AnimationVector>` | — | Visual displacement in UI pixels |
+| `size` | `AnimationVector \| AnimationTrack<AnimationVector>` | — | Visual dimensions in UI pixels within the reserved layout box |
+| `animationId` | `string` | — | Names a native input used by an [animation clip](../guides/animations.md) |
 
 :::note Stateful surfaces
 Interactive primitives (`Button`, the `Form.*` fields) extend `background` with per-state variants — `backgroundHover`, `backgroundPressed`, `backgroundLocked`. Each falls back to `background`, which itself falls back to the unstyled placeholder texture, so those components always draw *something*. See the individual component pages for the state props they support.

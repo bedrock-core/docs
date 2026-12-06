@@ -1,9 +1,9 @@
 ---
-description: "Numeric slider with submitted modal results or live Ore changes."
+description: "Numeric slider with submitted modal results."
 ---
 # Slider
 
-Numeric field drawn as a track and thumb inside a [`Form`](./Form.md) or [`Experimental_OreUI`](./Experimental_OreUI.md) screen.
+Numeric field drawn as a track and thumb inside a [`Form`](./Form.md) screen.
 
 ## Import
 
@@ -22,15 +22,15 @@ import { Form, Slider } from '@bedrock-core/ui';
 
 ## How it works
 
-Inside `Form`, the native slider reports a number at `values[name]` on submit. Inside `Experimental_OreUI`, `value` controls the number and `onChange` receives live changes. Without `value`, internal state starts at `defaultValue` or `min`.
+The native slider reports a number at `values[name]` on submit. The initial value is `defaultValue` or `min`.
+
+Give a stepped slider an `animationId` to preview a pose while the form is open. [Scrub an animation with a slider](../guides/animations.md#scrub-with-a-slider)
 
 ## Props
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `name` | `string` | — | Required result key inside `Form`; optional on an Ore screen |
-| `value` | `number` | internal state | Controlled value on an Ore screen |
-| `onChange` | `(value: number, event: UiEvent) => void \| Promise<void>` | — | Receives live Ore changes and the owning player's event |
+| `name`<Req /> | `string` | — | Result key in the submitted values |
 | `min`<Req /> | `number` | — | Minimum selectable value |
 | `max`<Req /> | `number` | — | Maximum selectable value |
 | `step` | `number` | `1` (native default) | Increment between selectable values |
@@ -68,4 +68,4 @@ Inherits [control props](./control-props.md). Defaults to `width: '100%'` when n
 
 ## Limits
 
-Supported inside `Form` and `Experimental_OreUI`. Action forms and container screens refuse sliders at build time. The fixed 16 × 16 native thumb hitbox applies to `Form`; Ore uses its own live-control presentation.
+Supported inside `Form`. Action forms and container screens refuse sliders at build time. The native thumb hitbox is fixed at 16 × 16.

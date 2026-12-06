@@ -12,8 +12,7 @@ A screen's root names its [host](../guides/hosts.md), and there is no default: a
 
 - [`<Screen>`](./Screen.md) — an action form: presses, decoration, lists and scrolls, shown with `render()`
 - [`<Form>`](./Form.md) — a native modal form, shown with `render()`
-- [`<Container>`](./Container.md) — a container screen an entity or a block owns, served with `createContainerScreen()`
-- [`<Experimental_OreUI>`](./Experimental_OreUI.md) — an experimental player-owned Ore presentation with live controls
+- [`<Container>`](./Container.md) — native slots owned by an entity or block through `createContainerScreen()`, or by one player through `render()`
 
 A root selects a host. Controls are top-level components with their own capabilities; `Form.Button` declares a modal form action.
 
@@ -38,7 +37,7 @@ What a screen shows. Also free on every host.
 
 Each of these works on more than one host, and draws differently on each — a `<Toggle>` is a native field on a modal, a press that flips on a screen, and a cell on a container.
 
-- [`<Button>`](./Button.md) — a press: a handler, the form's `'submit'`, or the way `'exit'`
+- [`<Button>`](./Button.md) — a server press handler or compiled client action
 - [`<Toggle>`](./Toggle.md) — a boolean
 - [`<Select>`](./Select.md) — one choice out of several, every option visible
 - [`<Option>`](./Option.md) — one entry for a `<Select>` or a `<Dropdown>`
@@ -69,9 +68,9 @@ Only on a container screen. See [Container screens](../guides/container-screens.
 - [`<PlayerInventory>`](./PlayerInventory.md) — the player's 9 × 3 inventory grid
 - [`<Hotbar>`](./Hotbar.md) — the player's hotbar
 
-## Live and modal fields
+## Modal fields
 
-These fields report one submitted result inside [`<Form>`](./Form.md), or live changes inside [`<Experimental_OreUI>`](./Experimental_OreUI.md). Action forms and container screens refuse them at build.
+These fields report one submitted result inside [`<Form>`](./Form.md). Action forms and container screens refuse them at build.
 
 - [`<Input>`](./Input.md) — a single-line text field
 - [`<Slider>`](./Slider.md) — a number within a range

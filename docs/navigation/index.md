@@ -2,7 +2,7 @@
 slug: /
 sidebar_position: 1
 sidebar_label: Overview
-description: "Static stacks and top tabs with bounded client navigation and optional Core transport."
+description: "Static stacks and top tabs with bounded client navigation and optional @bedrock-core transport."
 ---
 # navigation
 
@@ -70,11 +70,11 @@ The default local budget is five additional stack entries or tab visits and 128 
 
 Server reads describe the last confirmed state. Client-only visits do not invoke JavaScript, focus callbacks or state listeners. Screens that require those notifications use `bedrock: { navigation: 'server' }`.
 
-## Core integration
+## @bedrock-core integration {/* #core-integration */}
 
-Pass `createCoreNavigationAdapter(core)` to the root once. Local routes and published aliases continue using the same Link, hook and ref API. Core supplies discovery and transport to another addon's owning realm.
+Pass `createCoreNavigationAdapter(core)` to the root once. Local routes and published aliases continue using the same Link, hook and ref API. @bedrock-core supplies discovery and transport to another addon's owning realm.
 
-See [Core integration](./realm.md) for setup and host entry points.
+See [@bedrock-core integration](./realm.md) for setup and host entry points.
 
 ## Next steps
 
@@ -82,4 +82,4 @@ See [Core integration](./realm.md) for setup and host entry points.
 - [Client and server navigation](./guides/client-navigation.md) — the decision flow and shared budget
 - [Stacks](./api/createStackNavigator.md) and [top tabs](./api/createTopTabNavigator.md) — static configuration
 - [Link](./components/Link.md) and [useNavigation](./hooks/useNavigation.md) — route actions
-- [Core integration](./realm.md) — published destinations and host entry points
+- [@bedrock-core integration](./realm.md) — published destinations and host entry points

@@ -27,10 +27,10 @@ When `children` is a string the button automatically wraps it in a `Text` styled
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `variant` | `'hero' \| 'primary' \| 'secondary' \| 'contrast' \| 'danger' \| 'realm' \| 'transparent'` | `'primary'`, or `'secondary'` for `action={'exit'}` | The texture set and text style. `hero` is the primary texture with the `minecraftTen` heading font; `transparent` has no shell, for icon-only or inline actions |
+| `variant` | `'hero' \| 'primary' \| 'secondary' \| 'contrast' \| 'danger' \| 'realm' \| 'transparent'` | `'primary'` | The texture set and text style. `hero` is the primary texture with the `minecraftTen` heading font; `transparent` has no shell, for icon-only or inline actions |
 | `children` | `string \| JSX.Node` | — | A string is auto-wrapped in a themed `Text`; any other node is rendered as-is |
-| `onPress` | `(event: PressEvent) => unknown \| Promise<unknown>` | — | Runs on the press, with the player who pressed. A form's submit and exit are `Form.Button`; use `to` when the press opens another screen |
-| `to` | `ScreenKey` | — | The screen this button opens, `<addon>:<name>`. A button with one is a [`<Link>`](/docs/navigation/components/Link) |
+| `onPress` | `((event: PressEvent) => unknown) \| ClientAction` | — | Runs a server handler or a compiled client action. Use `Form.Button` for modal submission and `to` for navigation |
+| `to` | `DestinationKey` | — | The screen this button opens, `<addon>:<name>`. A button with one is a [`<Link>`](/docs/navigation/components/Link) |
 | `replace` | `boolean` | `false` | With `to`: take the place of the screen this button is on rather than stacking over it |
 | `back` | `boolean` | `false` | The way back, in place of `to` — the player's own stack decides where |
 | `enabled` | `boolean` | `true` | `false` draws the disabled texture, ignores the press, and applies the disabled text color to string children |

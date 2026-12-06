@@ -1,16 +1,16 @@
 ---
 sidebar_position: 3
-description: "Where a compiled screen is mounted, how the client picks its layout, what the build stamps onto an entity or block, and the text it writes per language."
+description: "Native screen mounts, container allocation, runtime registration and localized text emitted by the compiler."
 ---
 # What the build writes
 
-A compiled screen reaches the client as JSON UI in the addon's resource pack: screen definitions, an addon-owned router mounted on the vanilla screen, and for a container screen, a stamp on the entity or block that opens it.
+A compiled screen reaches the client as JSON UI in the addon's resource pack: screen definitions and an addon-owned router mounted on the native screen. Entity and block containers also receive host stamps; virtual containers receive runtime allocation metadata.
 
 ## Roots and mounts
 
-The root names the host: `<Screen>` for an action form, `<Form>` for a native modal, `<Container>` for an entity or block container screen, and `<Experimental_OreUI>` for an experimental player-owned Ore presentation. The file naming convention and component set are shared.
+The root names the host: `<Screen>` for an action form, `<Form>` for a native modal, and `<Container>` for an entity, block or virtual container screen. The file naming convention and component set are shared.
 
-The JSON UI hosts emit the documents described below. The [experimental Ore host](../guides/experimental-ore.md) emits pack-local layouts and client resources under `hbui/`.
+The compiler emits the JSON UI documents described below.
 
 | Root | Screen | Where the layout is mounted | Opened with |
 | --- | --- | --- | --- |
@@ -18,8 +18,9 @@ The JSON UI hosts emit the documents described below. The [experimental Ore host
 | `<Form>` | a native modal form | the same container, with the engine's fields in place | `render(Form, player)` |
 | `<Container entity>` | a custom entity's container screen | the vanilla chest, through a hook and the addon's router | `createContainerScreen(Container)` |
 | `<Container block>` | a custom block's container screen | the vanilla data-driven container, through a second hook and the same router | `createContainerScreen(Container)` |
+| `<Container virtual>` | a player-owned in-memory container | the native virtual-container screen through its own collection-specific root | `render(Container, player)` or navigation |
 
-A tree that starts with anything else — or a `<Container>` naming neither `entity` nor `block`, or both — is refused by the list of roots. [Hosts](../guides/hosts.md) covers what each screen can carry.
+A `<Container>` selects exactly one of `entity`, `block` or `virtual={true}`. [Hosts](../guides/hosts.md) covers what each screen can carry.
 
 ## Routing
 
@@ -35,6 +36,8 @@ The form hook in `RP/ui/server_form.json` appends an addon-owned factory bridge 
 Collection and view bindings in form cells use `binding_condition: "always"` by default so values arriving after cell construction populate the controls and update their visibility. Explicit binding conditions are preserved. Factories limit live construction; every screen definition still ships in the resource pack.
 
 Container hooks use additive `modifications` at vanilla's own path. Their insert targets declare their own `controls`, because inserting into a definition that only inherits the array would create an array that shadows the inherited one.
+
+Virtual containers mount through `RP/ui/virtual_container_screen.json` at `virtual_container.panel_top_half`. Their root and compiled controls read `virtual_container_items`; entity and block roots read `container_items`. Each native screen instantiates only routes for the collection it owns. Desktop and Pocket profiles keep the native layout when the routing sentinel is absent.
 
 ## Host definitions
 
@@ -83,6 +86,10 @@ Nobody keeps a container size or a layout key in step with a layout by hand — 
 
 One host opens one screen: two screens naming the same entity, or the same block, is a build error.
 
+### A virtual container
+
+`<Container virtual>` needs no entity or block definition. The build generates protocol items in the owning behavior pack and registers the screen's key, title, layout key, full slot allocation and compiled snapshot. `render()` uses that registration to create a container for one player. The allocation must fit 1–54 slots, including protocol items and live-value banks.
+
 ## Text composed per language
 
 Some text takes its shape from what it says: a baked breadcrumb trail collapses to its room, a [`<Trans>`](../components/Trans.md) breaks into lines. The stage builds every screen with the strings of each language `RP/texts/languages.json` lists, as the filters before it left them, so the build composes that text once per language.
@@ -97,4 +104,4 @@ Each detected live label uses one occupied bank slot. Runtime writes the complet
 
 - [Faces and hosts](./passes.md) — the passes that produce each screen document
 - [Build checks](./checks.md) — everything that stops a build, and what fails it
-- [Container screens](../guides/container-screens.md) — serving a screen an entity or a block owns
+- [Container screens](../guides/container-screens.md) — serving entity, block, and virtual screens

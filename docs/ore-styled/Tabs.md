@@ -49,6 +49,8 @@ Inherits [control props](/docs/ui/components/control-props).
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `label`<Req /> | [`DisplayText`](/docs/i18n/api#displaytext) | — | The tab's name on its header |
+| `animationId` | `string` | — | Names the header press and selection state for [animation bindings](/docs/ui/guides/animations#bind-playback) |
+| `onPress` | `ClientAction` | — | Runs a client action when the header is pressed, alongside selecting the tab |
 | `children` | `JSX.Node` | — | The pane shown while the tab is chosen |
 
 ## Examples

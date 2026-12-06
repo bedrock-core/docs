@@ -47,6 +47,10 @@ The cost is a background. A stack has nowhere to draw one, so put it on a panel 
 
 [`<List>`](./List.md) and [`<Disclosure>`](./Disclosure.md) are built on the same reflow.
 
+## Sliding a panel
+
+Pass an [`offset` track](../guides/animations.md) to move the panel's background and children together within a fixed layout footprint.
+
 ## Examples
 
 ### Vertical stack (the default direction)

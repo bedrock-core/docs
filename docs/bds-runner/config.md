@@ -42,7 +42,7 @@ Point the configuration at that generated file:
 }
 ```
 
-The path resolves from `bds-runner.json`. The local schema is generated from the selected server's own `server.properties`, so every key the build documents is typed and described in the editor, and the five keys the runner owns are marked deprecated. It is rewritten every time a build is resolved (`run`, `fetch`, and `where` once the build is cached), so it always describes the build the next run will use.
+The path resolves from `bds-runner.json`. The local schema is generated from the selected server's own `server.properties`, so every key the build documents is typed and described in the editor, and the four keys the runner owns are marked deprecated. It is rewritten every time a build is resolved (`run`, `fetch`, and `where` once the build is cached), so it always describes the build the next run will use.
 
 ## Server properties
 
@@ -55,7 +55,8 @@ The path resolves from `bds-runner.json`. The local schema is generated from the
 | `gamemode`, `force-gamemode` | `creative`, `true` | Nothing wanders into a plot; a joining player can edit it |
 | `difficulty` | `peaceful` | No mob AI competes for ticks |
 | `default-player-permission-level` | `operator` | A joining player can run commands |
-| `allow-list` | `false` | Anyone on the LAN can join a held-open server |
+| `allow-list` | `false` | Joining players do not need an allow-list entry |
+| `online-mode` | `false`, `true` with `--keep-alive` | Require authenticated connections when holding the server open. Override in `properties` to select either mode |
 | `view-distance`, `tick-distance`, `max-threads`, `max-players` | `5`, `4`, `4`, `1` | The tests run in one plot; the rest is wasted simulation |
 | `player-idle-timeout` | `0` | A kick mid-run would look like a hang |
 | `content-log-file-enabled`, `content-log-file-max-size-bytes` | `true`, `33554432` | A second copy of the log on disk, next to the server |
@@ -65,7 +66,7 @@ The path resolves from `bds-runner.json`. The local schema is generated from the
 
 Anything in `properties` is applied over those, so `"difficulty": "normal"` wins. `--keep-alive` enables LAN visibility unless the config explicitly sets `"enable-lan-visibility": false`.
 
-Five keys cannot be overridden because the runner depends on them: `level-name`, `server-port` and `server-portv6` (use `--port`), `allow-cheats`, and `online-mode`. Setting one is an error that names what controls it.
+The runner manages four keys. It chooses `level-name`, sets `allow-cheats` for GameTests and assigns `server-port` and `server-portv6` from the selected port. Use `--port` to change the port. Setting any of these keys in `properties` raises an error.
 
 The runner also writes `config/default/permissions.json`, listing `@minecraft/server`, `@minecraft/server-gametest`, `@minecraft/server-ui` and `@minecraft/debug-utilities` as modules the world's scripts may import — a fixed list, written explicitly so a run never depends on the build's own default `permissions.json`.
 

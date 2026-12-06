@@ -1,10 +1,10 @@
 ---
 sidebar_position: 26
-description: "Inspect pack metadata and known local wrappers without importing any project code."
+description: "Inspect pack metadata and local Node entry files without importing project code."
 ---
 # migrateRegolithProject
 
-Inspect pack metadata and known local wrappers without importing any project code.
+Inspect pack metadata and local Node entry files without importing project code.
 
 ## Import
 
@@ -28,7 +28,3 @@ function migrateRegolithProject(configPath = 'config.json', options: MigrationOp
 ## Returns
 
 A preview with inspected metadata and the original config text for guarded writes.
-
-## Notes
-
-Inspects source manifests and known local wrapper identities without importing authored filter code.

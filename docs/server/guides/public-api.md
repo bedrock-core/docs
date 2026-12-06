@@ -49,9 +49,9 @@ import manifest from '../manifest.json';
 const { economy } = core.register({ manifest, economy: registerModule(API) });
 ```
 
-Builder associates checked metadata with exported objects before the script entry runs. `registerModule(API)` publishes the owning public entry through that Runtime and returns the original, writable implementation as `economy`. Register the exported object itself; a separately constructed copy has no associated public entry. Choose a registration key that does not replace a Runtime member; `core.api` remains the API facade. Several public entries can use separate declarations. Stopping Core withdraws the installed entries, and failed installation rolls back partial publication. Exporting an object alone does not publish it.
+Builder associates checked metadata with exported objects before the script entry runs. `registerModule(API)` publishes the owning public entry through that Runtime and returns the original, writable implementation as `economy`. Register the exported object itself; a separately constructed copy has no associated public entry. Choose a registration key that does not replace a Runtime member; `core.api` remains the API facade. Several public entries can use separate declarations. Stopping @bedrock-core withdraws the installed entries, and failed installation rolls back partial publication. Exporting an object alone does not publish it.
 
-API modules initialize before Core registration. Access registered services inside API methods or declaration installers. Install prerequisite declarations before the API declaration when its initial snapshots need those services.
+API modules initialize before @bedrock-core registration. Access registered services inside API methods or declaration installers. Install prerequisite declarations before the API declaration when its initial snapshots need those services.
 
 The API object can group async functions, observables, signals, nested APIs and shared value constructors. Export interfaces and types normally from the same file. Value classes retain their explicit codecs and shared executable entries, described below. The generated package exposes read-only consumer handles while the provider keeps its writable sources.
 
@@ -81,7 +81,7 @@ In Builder projects, install the addon package and declare it once in the consum
 }
 ```
 
-The declaration supplies the native pack requirement and Core namespace. Consumer code uses ordinary named or namespace imports:
+The declaration supplies the native pack requirement and @bedrock-core namespace. Consumer code uses ordinary named or namespace imports:
 
 ```ts
 import { API } from '@studio/economy';
@@ -116,9 +116,9 @@ await build({
 
 Declare the provider's behavior-pack `header.uuid` and `header.version` in the consumer's native manifest. Include the native Minecraft module requirements used by the bundled client. An API package is bundled JavaScript; a native pack dependency does not expose its exports as a native scripting module.
 
-The consumer needs no `core.register()` call. API use lazily starts a shared client endpoint using the existing Sync services. If Core is registered in the same bundle, the client uses that connection. API-only endpoints do not register an addon and include no persistence or translations. Shared-value and metadata-only imports do not initialize transport.
+The consumer needs no `core.register()` call. API use lazily starts a shared client endpoint using the existing Sync services. If @bedrock-core is registered in the same bundle, the client uses that connection. API-only endpoints do not register an addon and include no persistence or translations. Shared-value and metadata-only imports do not initialize transport.
 
-Late Core registration routes new calls through Core. Calls already in progress, including discovery waits and call-scoped callbacks, finish on the API-only endpoint within their existing deadlines; that endpoint stops after its calls settle. Retained class-backed handles preserve identity, forwarding, state and signal subscriptions across registration. Provider disposal or replacement still invalidates those handles. Providing public APIs or new class-backed API objects requires Core registration.
+Late @bedrock-core registration routes new calls through @bedrock-core. Calls already in progress, including discovery waits and call-scoped callbacks, finish on the API-only endpoint within their existing deadlines; that endpoint stops after its calls settle. Retained class-backed handles preserve identity, forwarding, state and signal subscriptions across registration. Provider disposal or replacement still invalidates those handles. Providing public APIs or new class-backed API objects requires @bedrock-core registration.
 
 ## Packages with several behavior packs
 
@@ -147,7 +147,7 @@ Consumers declare the entry for each pack they use:
 }
 ```
 
-Each record resolves its owner's UUID, version and Core namespace. Required entries create native pack requirements; optional entries do not. A root dependency also covers subpaths owned by that same BP. A subpath owned by another BP needs its own dependency, as Stats does here. Builder reports an undeclared cross-pack import before compiling the consumer.
+Each record resolves its owner's UUID, version and @bedrock-core namespace. Required entries create native pack requirements; optional entries do not. A root dependency also covers subpaths owned by that same BP. A subpath owned by another BP needs its own dependency, as Stats does here. Builder reports an undeclared cross-pack import before compiling the consumer.
 
 ## Share state and events
 
@@ -324,7 +324,7 @@ Signals can arrive after an entity disappears. Keep a stable `entityId` alongsid
 
 ## Availability and errors
 
-Importing an API is safe before `core.register()`. State reads return `undefined` until a snapshot is available. Runtime clients can use their API-only endpoint before Core registration. Build-time imports remain inert, and invoking calls during source evaluation rejects. Providers publish their implementations through `registerModule(API)` in the owning Runtime's normal declaration lifecycle.
+Importing an API is safe before `core.register()`. State reads return `undefined` until a snapshot is available. Runtime clients can use their API-only endpoint before @bedrock-core registration. Build-time imports remain inert, and invoking calls during source evaluation rejects. Providers publish their implementations through `registerModule(API)` in the owning Runtime's normal declaration lifecycle.
 
 The addon registry derives identity from each registered manifest and advertises the API export names that are ready. Calls wait up to 100 ticks for the requested export, then use RPC's response timeout of 100 ticks. Missing methods and provider exceptions reject the caller's promise through RPC. TypeScript signatures stay in build-time declarations.
 

@@ -4,7 +4,7 @@ description: "Open compiled hosts by key and return to their callers."
 ---
 # Moving between screens
 
-Open a registered screen by key, including another screen in the same addon. The default resolver uses this bundle's screens; [Core integration](./realm.md) adds published destinations and their owning realms.
+Open a registered screen by key, including another screen in the same addon. The default resolver uses this bundle's screens; [@bedrock-core integration](./realm.md) adds published destinations and their owning realms.
 
 ## Choose the navigation scope
 
@@ -81,11 +81,11 @@ checkpoint(player, { navigatorStates: { [rootId]: confirmedState } });
 
 `currentLocation()` returns an independent copy containing the host key, public parameters and confirmed navigator states. `checkpoint()` merges confirmed states into the current location and does nothing when no destination exists. Ordinary static navigation roots confirm state automatically before server actions and handoffs. These functions read server-confirmed state and do not poll native controls.
 
-See [navigator libraries](/docs/navigation/api/createStaticNavigation#navigator-libraries) for the custom factory and host extension contract. [Core transport](./realm.md#cross-realm-transitions) carries caller history and checkpoints between realms.
+See [navigator libraries](/docs/navigation/api/createStaticNavigation#navigator-libraries) for the custom factory and host extension contract. [@bedrock-core transport](./realm.md#cross-realm-transitions) carries caller history and checkpoints between realms.
 
 Native block/entity screens require their real host or a registered opener. A registry key alone does not create a container session.
 
 ## Next steps
 
 - [Route actions, hooks and refs](./hooks/useNavigation.md)
-- [Host entry points and Core transport](./realm.md)
+- [Host entry points and @bedrock-core transport](./realm.md)

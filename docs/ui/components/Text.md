@@ -31,7 +31,7 @@ import { Text } from '@bedrock-core/ui';
 | `maxLines` | `number` | — | Limit rendered text to N lines. The last line is always ellipsized when content overflows |
 | `maxLength` | `number` | — | Truncates literal text to this many UTF-16 code units without splitting a surrogate pair. The compiler detects changing text independently of this limit. A detected container value uses one slot and carries at most 128 code units; static text needs no slot. Translation keys and client-resolved messages stay whole |
 | `shadow` | `boolean` | `false` | Draw a drop shadow behind the glyphs. Purely visual — it does not affect layout or text metrics |
-| `color` | `[number, number, number]` | — | Glyph color as RGB in `0..1`. For text a `§` code cannot color: a localization key, whose value the client resolves. Compiled screens only |
+| `color` | `AnimationColor \| AnimationTrack<AnimationColor>` | — | Glyph color or an RGB animation track on a compiled screen |
 | `textAlign` | `'left' \| 'center' \| 'right'` | `'left'` | Where the glyphs sit in the label's box. Only shows when the box is wider than the text: give the text a `width`, or let it grow. Compiled screens only |
 | `offsetX` / `offsetY` | `number` | `0` | Fine-tune the pixel nudge of the rendered label inside its layout box. The box itself does not move |
 | `hug` | `boolean` | `false` | Draw the label at the width of its glyphs rather than in the box the layout solved, and let the engine place what follows. Only inside a [`<Panel stack>`](./Panel.md#stack) |
@@ -39,6 +39,10 @@ import { Text } from '@bedrock-core/ui';
 Inherits [control props](./control-props.md).
 
 ## Examples
+
+### Fade in a label
+
+Pass an [`alpha` track](../guides/animations.md) to fade the label from transparent to opaque.
 
 ### Multi-line layout
 
@@ -153,7 +157,7 @@ function Furnace() {
   return (
     <Container entity={'core:furnace'} padding={8} gap={6}>
       {/* Baked into the layout: any character, any formatting code. */}
-      <Text>{'§fBEDROCK CORE'}</Text>
+      <Text>{'§f@bedrock-core'}</Text>
 
       {/* Live: one container slot; width reserves layout space. */}
       <Text width={140} maxLength={24}>{`holding ${held}`}</Text>

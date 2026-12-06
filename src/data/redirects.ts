@@ -1,6 +1,15 @@
 // Documentation route redirects.
 
 export const redirects: { from: string; to: string }[] = [
+  { from: '/docs/server/loot/owned-tables', to: '/docs/server/loot/tables' },
+  { from: '/docs/server/loot/format', to: '/docs/server/loot/global-loot-modifiers' },
+  { from: '/docs/server/loot/conditions', to: '/docs/server/loot/predicates' },
+  { from: '/docs/server/loot/functions', to: '/docs/server/loot/item-modifiers' },
+  { from: '/docs/server/loot/modifiers', to: '/docs/server/loot/global-loot-modifiers' },
+  { from: '/docs/server/loot/shared-definitions', to: '/docs/server/loot/references' },
+  { from: '/docs/builder/api/bedrock-types', to: '/docs/generated/bedrock-types' },
+  { from: '/docs/generated-libraries', to: '/docs/generated' },
+  { from: '/docs/generated-libraries/bedrock-types', to: '/docs/generated/bedrock-types' },
   { from: '/docs/server/get-started/installation', to: '/docs/server/installation' },
   { from: '/docs/server/get-started/overview', to: '/docs/server' },
   { from: '/docs/server/server-runtime', to: '/docs/server/api/runtime' },
@@ -27,6 +36,7 @@ export const redirects: { from: string; to: string }[] = [
   { from: '/docs/ui/config', to: '/docs/config' },
   { from: '/docs/ui/container-screens', to: '/docs/ui/guides/container-screens' },
   { from: '/docs/ui/container-screens/findings', to: '/docs/ui/guides/container-screens' },
+  { from: '/docs/ui/guides/virtual-containers', to: '/docs/ui/guides/container-screens' },
   { from: '/docs/ui/flexbox', to: '/docs/flexbox' },
   { from: '/docs/ui/flexbox/computeLayout', to: '/docs/flexbox/computeLayout' },
   { from: '/docs/ui/flexbox/createNode', to: '/docs/flexbox/createNode' },

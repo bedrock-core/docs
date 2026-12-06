@@ -19,6 +19,8 @@ Edit the authored manifest's header and `metadata.authors` to update display tex
 
 ## Replace the page
 
+Catalog reserves one marker entry and up to 15 form entries for a custom page. Buttons and carried values share that budget. Publishing a page that exceeds it raises an error.
+
 ![Custom Economy addon page](/img/catalog/custom-addon-page.png)
 
 Keep the Catalog browser and supply a module containing your own `addon_page`:

@@ -140,7 +140,7 @@ Set the top-level `namespace` in the owning manifest. It is independent of displ
 The namespace uses lowercase letters, digits and underscores; `minecraft` is reserved. Keep the remaining native manifest fields alongside this fragment and import the complete manifest when registering the addon.
 
 :::danger Changing it after release orphans data
-The namespace identifies its sync transport, [public addon API](/docs/server/guides/public-api), configuration, guides and Core dependency addresses. Changing it selects a different identity: existing settings and state remain under the old namespace. Keep it stable across releases and use the same namespace for the owning BP and linked RP.
+The namespace identifies its sync transport, [public addon API](/docs/server/guides/public-api), configuration, guides and @bedrock-core dependency addresses. Changing it selects a different identity: existing settings and state remain under the old namespace. Keep it stable across releases and use the same namespace for the owning BP and linked RP.
 :::
 
 ## Turning the commands off

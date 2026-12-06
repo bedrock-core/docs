@@ -1,11 +1,11 @@
 ---
 sidebar_position: 2
-description: "core.registry tracks registered Core addons, dependency availability and namespace collisions."
+description: "core.registry tracks registered @bedrock-core addons, dependency availability and namespace collisions."
 ---
 
 # core.registry
 
-`core.registry` is an `AddonRegistry`: a live directory of registered Core addons: the local addon plus compatible peers that advertise Core runtime metadata through [discovery](/docs/sync/discovery). Each entry retains the addon's complete `AddonManifest`, keyed by its namespace.
+`core.registry` is an `AddonRegistry`: a live directory of registered @bedrock-core addons: the local addon plus compatible peers that advertise @bedrock-core runtime metadata through [discovery](/docs/sync/discovery). Each entry retains the addon's complete `AddonManifest`, keyed by its namespace.
 
 The directory itself is [`addons`](#addons), a [`ReadonlyObservable`](/docs/observable) list derived from discovery. `all()`, `get()` and `has()` all read that one list, so there is never a cached answer to "who is here" that can disagree with the live one.
 
@@ -18,7 +18,7 @@ import { core } from '@bedrock-core/server';
 import type { AddonRegistry, RegisteredAddon, AddonListener, CollisionListener } from '@bedrock-core/server';
 ```
 
-Only Core runtime advertisements appear in this directory. Raw Sync peers are transport participants and do not satisfy Core dependencies or emit Core registration callbacks. An incompatible Core peer is reported through the incompatibility API.
+Only @bedrock-core runtime advertisements appear in this directory. Raw Sync peers are transport participants and do not satisfy @bedrock-core dependencies or emit @bedrock-core registration callbacks. An incompatible @bedrock-core peer is reported through the incompatibility API.
 
 ## Usage
 
@@ -67,7 +67,7 @@ Every entry keeps native fields under `manifest`, including `header.name`, `head
 The registry preserves `pack.name` and `pack.description` in the manifest. Cross-addon displays qualify those keys with `manifest.namespace` when rendering them. For example, `studio_shop.pack.name` identifies Shop in a UI that lists several addons. Builder emits both the pack-local alias and the shared display lookup.
 
 :::note Peer validation
-Discovery carries the manifest under `meta.manifest`, alongside `runtimeVersion`, ready `apis` and registry descriptors. A compatible peer appears only when its manifest is valid and its namespace and header version match the transport advertisement. A peer without a nonempty `runtimeVersion` is excluded from the Core directory. Invalid manifests are excluded rather than rewritten. Invalid or duplicate registry descriptors are ignored separately; an addon without descriptors remains a valid directory entry.
+Discovery carries the manifest under `meta.manifest`, alongside `runtimeVersion`, ready `apis` and registry descriptors. A compatible peer appears only when its manifest is valid and its namespace and header version match the transport advertisement. A peer without a nonempty `runtimeVersion` is excluded from the @bedrock-core directory. Invalid manifests are excluded rather than rewritten. Invalid or duplicate registry descriptors are ignored separately; an addon without descriptors remains a valid directory entry.
 :::
 
 Ready API entries share this addon directory. Their setup is owned by Runtime registration; addon authors use normal package imports. An addon can register before all of its script entry has finished, so presence and the availability of a particular API entry can occur at different times.
@@ -155,7 +155,7 @@ off();
 core.registry.onUnregister(listener: AddonListener): Unsubscribe
 ```
 
-Fires when a Core peer disappears or stops advertising Core registration metadata. Discovery evicts disconnected peers after their TTL elapses without a heartbeat.
+Fires when an @bedrock-core peer disappears or stops advertising @bedrock-core registration metadata. Discovery evicts disconnected peers after their TTL elapses without a heartbeat.
 
 ### `onNamespaceCollision`
 
@@ -195,7 +195,7 @@ interface IncompatiblePeer {
 }
 ```
 
-Core addons heard on the bus whose [protocol ranges](/docs/sync/discovery#protocol-negotiation) do not overlap this build's range. Their announce metadata identifies them as Core participants, but they cannot exchange negotiated messages and remain absent from [`all()`](#all).
+@bedrock-core addons heard on the bus whose [protocol ranges](/docs/sync/discovery#protocol-negotiation) do not overlap this build's range. Their announce metadata identifies them as @bedrock-core participants, but they cannot exchange negotiated messages and remain absent from [`all()`](#all).
 
 They are listed rather than ignored because the alternative is worse than an error. An addon that cannot be reached, silently left out, looks exactly like an addon that was never installed — the catalog is confidently wrong instead of visibly incomplete.
 

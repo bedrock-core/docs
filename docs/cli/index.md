@@ -52,13 +52,13 @@ pnpm watch`}
 
 `build` exports the completed packs to `build/`. `watch` rebuilds into Minecraft's development folders after changes. Edit the `default` profile's export paths for your installation; the generated defaults use Windows Minecraft development folders.
 
-The full starter downloads the shared UI resource pack selected by its behavior manifest. Import that `.mcpack` into the world for client testing. If the download fails, the CLI prints the selected asset's exact release link and preserves the project.
+The full starter in CLI 0.13.0 pins UI 0.15.0 and Builder 0.2.0. It downloads the shared UI resource pack matching its behavior manifest. Import that `.mcpack` into the world for client testing. If the download fails, the CLI prints the selected asset's exact release link and preserves the project.
 
 ## Lint sources
 
 <PackageCommands npm="npm run lint" yarn="yarn lint" pnpm="pnpm lint" />
 
-The full starter adds the Core hook preset exported by `@bedrock-core/ui/eslint` to `eslint.config.mjs`. [Lint components and hooks](/docs/ui/guides/linting) covers its checks and configuration. Script and resource starters use the same file with the shared checks and no UI tooling.
+The full starter adds the @bedrock-core hook preset exported by `@bedrock-core/ui/eslint` to `eslint.config.mjs`. [Lint components and hooks](/docs/ui/guides/linting) covers its checks and configuration. Script and resource starters use the same file with the shared checks and no UI tooling.
 
 ## Test and optimize
 
@@ -71,6 +71,10 @@ The full and script starters include one headless GameTest:
 />
 
 This builds the test profile and runs the `example` suite on BDS. The test manifest selects `gametest.js` and enables the beta GameTest module; regular builds select `main.js`. Add tests under the behavior pack's `scripts/tests/` directory and update the command's `--expect-registered` count when the suite grows.
+
+With BDS Runner 0.3.1 or later installed, build the test packs and pass `--profile` or `--debug` to the runner. See [native profiling](/docs/bds-runner/cli#native-profiling) and [debugger attachment](/docs/bds-runner/cli#debugger-attachment).
+
+### Optimize built packs
 
 Every starter includes pack optimization for Windows:
 

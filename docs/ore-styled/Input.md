@@ -1,5 +1,5 @@
 ---
-description: "A themed single-line text field for modal forms and live Ore screens."
+description: "A themed single-line text field for modal forms."
 ---
 # Input
 
@@ -15,7 +15,7 @@ import { Input } from '@bedrock-core/ore-styled';
 
 ## Usage
 
-Inside [`<Form>`](/docs/ui/components/Form), the value arrives on submit under `name`. Inside [`<Experimental_OreUI>`](/docs/ui/components/Experimental_OreUI), use `value` and `onChange` for live edits.
+Inside [`<Form>`](/docs/ui/components/Form), the value arrives on submit under `name`.
 
 ```tsx
 <Form onSubmit={({ values }) => console.warn(values.nickname)}>
@@ -24,13 +24,13 @@ Inside [`<Form>`](/docs/ui/components/Form), the value arrives on submit under `
 </Form>
 ```
 
-It is [`Input`](/docs/ui/components/Input) with the [theme](./theme.md)'s field textures and font applied, plus a caption above the box. Modal fields report on submit; Ore fields deliver live edits.
+It is [`Input`](/docs/ui/components/Input) with the [theme](./theme.md)'s field textures and font applied, plus a caption above the box. Fields report on submit.
 
 ## Props
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `name` | `string` | ? | Required result key inside `Form`; optional on an Ore screen |
+| `name`<Req /> | `string` | — | Result key in the submitted values |
 | `label` | `string` | — | Caption rendered above the field |
 | `placeholder` | `string` | — | Text shown inside the field when it is empty |
 | `defaultValue` | `string` | `''` | Initial text |
@@ -59,8 +59,8 @@ Inherits every prop of [`Input`](/docs/ui/components/Input) — the font, the sc
 
 Give the field a `width`, or let it stretch in a column, so the framed box reads as a field even when empty. A `placeholder` keeps an empty one reading as editable.
 
-A modal reports its values together on submit. An Ore screen supports controlled `value` and live `onChange`; see the [experimental host guide](/docs/ui/guides/experimental-ore).
+A modal reports its values together on submit.
 
 ## Limits
 
-Supported inside `Form` and `Experimental_OreUI`. Action forms and container screens refuse this field at build time.
+Supported inside `Form`. Action forms and container screens refuse this field at build time.

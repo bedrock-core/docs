@@ -1,9 +1,9 @@
 ---
-description: "Single-line text field with submitted modal results or live Ore edits."
+description: "Single-line text field with submitted modal results."
 ---
 # Input
 
-Single-line text field for a [`Form`](./Form.md) or [`Experimental_OreUI`](./Experimental_OreUI.md) screen.
+Single-line text field for a [`Form`](./Form.md) screen.
 
 ## Import
 
@@ -22,15 +22,13 @@ import { Form, Input } from '@bedrock-core/ui';
 
 ## How it works
 
-Inside `Form`, the native text field reports a string at `values[name]` on submit. Inside `Experimental_OreUI`, `value` controls the text and `onChange` receives live edits. Without `value`, the live field retains internal state initialized by `defaultValue`.
+The native text field reports a string at `values[name]` on submit. `defaultValue` sets the initial text.
 
 ## Props
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `name` | `string` | — | Required result key inside `Form`; optional on an Ore screen |
-| `value` | `string` | internal state | Controlled text on an Ore screen; modal forms use `defaultValue` |
-| `onChange` | `(value: string, event: UiEvent) => void \| Promise<void>` | — | Receives live Ore edits and the owning player's event |
+| `name`<Req /> | `string` | — | Result key in the submitted values |
 | `placeholder` | `string` | — | Text shown inside the native field when empty |
 | `defaultValue` | `string` | `''` | Initial text |
 | `font` | `TextFont` | `'mojangles'` | Font family for the typed value and placeholder |
@@ -67,4 +65,4 @@ Inherits [control props](./control-props.md).
 
 ## Limits
 
-Supported inside `Form` and `Experimental_OreUI`. Action forms and container screens refuse text fields at build time. The Ore host requires [version-matched client resources](../guides/experimental-ore.md).
+Supported inside `Form`. Action forms and container screens refuse text fields at build time.

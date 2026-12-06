@@ -28,7 +28,7 @@ The build runs the component once to decide the **shape**; the runtime runs it a
 
 Import a screen from `scripts/main.ts` with a pack-relative path such as `../ui/counter.screen`. Include `packs/BP/ui/**/*` and `.bedrock-core/generated/**/*.d.ts` in the project's TypeScript `include` so helpers and generated screen keys are available in the editor. Builder omits the authored `ui/` directory from exported packs and bundles required runtime code into the manifest's script entry.
 
-A container screen is the same file with `<Container>` at its root and a host — an entity or a block — to open from:
+A container screen uses `<Container>` as its root. Choose an entity, block or [virtual container](../guides/container-screens.md#virtual-containers). This example opens from an entity.
 
 ```tsx title="packs/BP/ui/crafting_table.screen.tsx"
 /** @jsxImportSource @bedrock-core/ui */
@@ -112,7 +112,7 @@ export default function Menu(): JSX.Element {
 }
 ```
 
-Published destination keys include their configured UI namespace. A local key resolves this bundle's compiled entry; Core integration adds published references and owning-realm transport.
+Published destination keys include their configured UI namespace. A local key resolves this bundle's compiled entry; @bedrock-core integration adds published references and owning-realm transport.
 
 A modal never qualifies — its fields are built per present — and neither does anything with a live value, a handler of its own, or a link whose params are not plain data. [Navigation](/docs/navigation/references#compiled-references) covers publishing the table so other realms can show the screen.
 
@@ -138,7 +138,7 @@ A screen can also come from a module whose default export is a record of compone
 
 ## App screens
 
-The bedrock-core apps need no entry in `screens`: declaring is what asks for their screens. The stage reads the register call in `BP/scripts/main.ts` or `BP/scripts/index.ts` and, for each app it finds there, bakes the module the app's declaration names and asks that module for the screens that follow from the declaration. The stage knows no app by name; an app describes itself.
+Builder discovers @bedrock-core apps from registrations reached through the script entries declared in the behavior pack's manifest. Each app declaration identifies the module that supplies its screens. You can omit that module from the `screens` setting.
 
 | On the declaration | What it is |
 | --- | --- |
@@ -152,4 +152,4 @@ A `compiled` module may also export `shape(declared, manifest)`: given the decla
 - [What the build writes](./output.md) — where a screen is mounted, how the client picks it, and what is stamped onto its host
 - [Build checks](./checks.md) — everything that stops a build, and what fails it
 - [Hosts](../guides/hosts.md) — which root to write, and what each screen can carry
-- [Container screens](../guides/container-screens.md) — serving a screen an entity or a block owns
+- [Container screens](../guides/container-screens.md) — serving entity, block, and virtual screens

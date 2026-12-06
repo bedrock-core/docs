@@ -210,7 +210,7 @@ The free function `resolveDisplay(resolve, value)` is the same logic over any re
 
 ## Cross-addon sharing
 
-Core publishes the available default bundle on the first scheduled tick after registration. Reading other addons' bundles requires installing the optional translation reader:
+@bedrock-core publishes the available default bundle on the first scheduled tick after registration. Reading other addons' bundles requires installing the optional translation reader:
 
 ```ts
 import { registerTranslations } from '@bedrock-core/server-runtime/i18n';

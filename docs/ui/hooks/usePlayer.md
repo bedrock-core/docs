@@ -79,6 +79,8 @@ function AdminPanel() {
 
 ## Notes
 
+Compiled container layouts are evaluated without a viewer. Read `event.player` in the screen's handlers. [Container screen state and handlers](../guides/container-screens.md#state-and-handlers)
+
 ### Handle missing components
 
 ```tsx

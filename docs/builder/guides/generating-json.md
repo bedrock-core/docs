@@ -6,13 +6,15 @@ description: "Generate Minecraft JSON from typed TypeScript objects and reusable
 
 The generator stage evaluates TypeScript content templates at build time and writes their results as Minecraft JSON.
 
-Use it to get editor checks for content schemas, share constants and generate families of related files. Ordinary JSON files remain valid inputs and need no conversion.
+Use it to get editor checks with native document types, share constants and generate families of related files. Ordinary JSON files remain valid inputs and need no conversion.
 
 ## Generate one file
 
 Create a TypeScript file in the pack's normal content directory:
 
 ```ts title="packs/gameplay/entities/training_dummy.entity.ts"
+import type { EntityDocument } from '@bedrock-core/bedrock-types';
+
 export default {
   'format_version': '1.21.0',
   'minecraft:entity': {
@@ -24,33 +26,27 @@ export default {
     },
     components: { 'minecraft:health': { value: 20, max: 20 } },
   },
-} satisfies Entity;
+} satisfies EntityDocument;
 ```
 
 Run your build command. The output contains `entities/training_dummy.entity.json`; the authored TypeScript remains in your project and is omitted from the exported pack.
 
 The template executes in Node.js while building. Gameplay code that imports `@minecraft/server` belongs in the pack's script directory instead.
 
-## Enable editor types
+## Use document types
 
-The first build generates content schema declarations. Include them in your TypeScript configuration:
+Add the matching [Bedrock Types](/docs/generated/bedrock-types) release to your project's development dependencies before importing document types.
 
-```json title="tsconfig.json (include)"
-{
-  "include": [
-    "packs/**/*.ts",
-    ".bedrock-core/generated/**/*.d.ts"
-  ]
-}
-```
-
-Types such as `Entity`, `Block`, `Item` and `Recipe` describe Minecraft JSON. `satisfies` checks your object without changing the emitted JSON. The CLI starter includes the generated declarations already.
+Import types such as `EntityDocument`, `BlockDocument`, `ItemDocument`, and `GeometryDocument` from `@bedrock-core/bedrock-types`. Apply `satisfies` to the value you export, as in the entity example above. TypeScript checks the document in your editor and retains the value's inferred type. The generator writes that value as JSON.
 
 ## Generate several variants
 
 A template can export a tuple containing an output-name function, a content function and the values to generate:
 
 ```ts title="packs/gameplay/entities/dummies.entity.ts"
+import type { EntityDocument } from '@bedrock-core/bedrock-types';
+import type { ManyTemplate } from '@bedrock-core/builder-generator/templates';
+
 type Variant = { id: string; health: number };
 
 export default [
@@ -68,7 +64,7 @@ export default [
     },
   }),
   [{ id: 'small_dummy', health: 10 }, { id: 'large_dummy', health: 100 }],
-] satisfies Many<Variant, Entity>;
+] satisfies ManyTemplate<Variant, EntityDocument>;
 ```
 
 This writes `small_dummy.json` and `large_dummy.json` beside the template's location in the output pack. Output names are filenames, not paths into other directories.
@@ -96,10 +92,11 @@ Import the owning pack's `manifest.json` for its namespace, resolved version and
 
 By default, generation finds TypeScript files with default exports inside packs, excluding script directories, declarations and inputs reserved by participating processors. Use `stages.generator.include` and `exclude` to narrow that selection. Set `stages.generator` to `false` for a profile that does not generate JSON.
 
-Builder validates generated content after processing. TypeScript editor checks and Minecraft schema validation serve different purposes; keep both enabled.
+Builder checks authored and generated JSON after pack processing. Use the [profile validation settings](./configuration.md#content-validation) to require matching document types and run Creator Tools on the assembled packs before export.
 
 ## Next steps
 
+- [Cross-addon loot tables](/docs/server/loot) — generate a typed modifier for a mob shared by several addons
 - [Projects and packs](./projects.md) — place generated content in its owning pack
 - [Configuration](./configuration.md) — configure a profile
 - [Watch and cache](./watch.md) — rebuild after template and helper changes

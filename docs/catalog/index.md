@@ -7,7 +7,7 @@ description: "@bedrock-core/catalog is the addon browser: every addon in the wor
 
 # catalog
 
-`@bedrock-core/catalog` is the **addon browser**: every bedrock-core addon in the world, each with the page it published.
+`@bedrock-core/catalog` is the **addon browser**: every @bedrock-core addon in the world, each with the page it published.
 
 ![The catalog: the addon list on the left, one addon's page beside it](/img/ui/addon-list.png)
 

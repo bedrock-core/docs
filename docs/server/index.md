@@ -43,6 +43,8 @@ core.register({ manifest });
 ## What you get
 
 - **[Public addon APIs](./guides/public-api.md)** — async functions, read-only observables and transient signals through package imports
+- **[Runtime capabilities](./guides/capabilities.md)** — elect a provider to run a service shared by installed addons
+- **[Loot tables](./loot/index.md)** — change mob drops, add mining rewards and roll custom tables across independently installed addons
 - **[AddonRegistry](./api/registry.md)** — addon presence, dependencies and display metadata
 - **[Persistence](./guides/persistence.md)** — library-owned documents with schemas and migrations
 - **[Optional integrations](./guides/optional-integrations.md)** — configuration and imported observables with runtime-owned cleanup

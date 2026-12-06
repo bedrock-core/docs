@@ -17,6 +17,8 @@ import { Toggle } from '@bedrock-core/ui';
 <Toggle name={'music'} defaultValue={true} />
 ```
 
+In a modal, `animationId` exposes the toggle's native state to an animation clip while the form is open. [Play while a toggle is checked](../guides/animations.md#play-while-a-toggle-is-checked)
+
 ## One component, three mechanisms
 
 `Toggle` asks [`useMechanism('Toggle')`](../hooks/useMechanism.md) what a boolean becomes on the screen it is being drawn on, and draws that. The component is written once; what differs is the host.
@@ -35,8 +37,8 @@ So `name` is what the modal reports under, and `on` / `onChange` are what the tw
 | --- | --- | --- | --- |
 | `name` | `string` | — | Result key on a modal, where it is required; ignored where the press is the answer |
 | `defaultValue` | `boolean` | `false` | Which way it starts |
-| `on` | `boolean` | — | Held by the caller instead of by the control. On press-based and Ore screens |
-| `onChange` | `(on: boolean, event: UiEvent) => void \| Promise<void>` | — | Called with the new state, on press-based and Ore screens |
+| `on` | `boolean` | — | Held by the caller instead of by the control on press-based screens |
+| `onChange` | `(on: boolean, event: UiEvent) => void \| Promise<void>` | — | Called with the new state on press-based screens |
 | `background` | `string` | the blank-canvas placeholder | The unchecked face |
 | `backgroundHover` / `backgroundPressed` / `backgroundLocked` | `string` | `background` | The unchecked face per state |
 | `checkedBackground` | `string` | the resolved `background` | The checked face |

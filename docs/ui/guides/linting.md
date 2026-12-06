@@ -1,6 +1,6 @@
 ---
 sidebar_position: 4
-description: "Configure Core hook and component checks through the UI package's ESLint preset."
+description: "Configure @bedrock-core hook and component checks through the UI package's ESLint preset."
 ---
 # Lint components and hooks
 
@@ -12,7 +12,7 @@ Install the [UI package](../installation.md) and the development tools:
 
 <Install pkg="eslint@^10.3.0 typescript-eslint@^8.59.2 eslint-plugin-react-hooks@7.1.1" dev />
 
-The UI meta package exposes the plugin as a separate Node.js entry point. Import it from `eslint.config.mjs`; component files import from `@bedrock-core/ui`. ESLint and `eslint-plugin-react-hooks` are optional tooling peers, so a runtime-only install does not require them. Keep the upstream plugin pinned to `7.1.1`, whose diagnostics the Core adapter supports.
+The UI meta package exposes the plugin as a separate Node.js entry point. Import it from `eslint.config.mjs`; component files import from `@bedrock-core/ui`. ESLint and `eslint-plugin-react-hooks` are optional tooling peers, so a runtime-only install does not require them. Keep the upstream plugin pinned to `7.1.1`, whose diagnostics the @bedrock-core adapter supports.
 
 The [CLI's full starter](/docs/cli) includes the dependencies and configuration. Its script and resource presets use the shared lint configuration without UI tooling.
 
@@ -48,7 +48,7 @@ Add a project command:
 
 <PackageCommands npm="npm run lint" yarn="yarn lint" pnpm="pnpm lint" />
 
-The module also exports `ruleCoverage`, which records each upstream rule's inclusion or exclusion and its Core contract.
+The module also exports `ruleCoverage`, which records each upstream rule's inclusion or exclusion and its @bedrock-core contract.
 
 ## Enabled checks
 
@@ -65,7 +65,7 @@ The module also exports `ruleCoverage`, which records each upstream rule's inclu
 | `set-state-in-effect` | Synchronous state updates or reducer dispatch inside effects |
 | `error-boundaries` | `try`/`catch` around child JSX construction, which does not execute the child |
 
-Names use the `core-hooks/` prefix in ESLint configuration and diagnostics. Named hook imports, import aliases and namespace imports from Core packages are recognized.
+Names use the `core-hooks/` prefix in ESLint configuration and diagnostics. Named hook imports, import aliases and namespace imports from @bedrock-core packages are recognized.
 
 ## Write stable hook calls
 
@@ -85,7 +85,7 @@ export function Counter(): JSX.Element {
 }
 ```
 
-Prepare components, contexts and navigation factories outside render. A module-level `createContext()` or `createStaticNavigation()` is valid. Core compilation metadata uses function identity, so define a child component once and pass changing values through props.
+Prepare components, contexts and navigation factories outside render. A module-level `createContext()` or `createStaticNavigation()` is valid. @bedrock-core compilation metadata uses function identity, so define a child component once and pass changing values through props.
 
 ## Declare effect dependencies
 
@@ -105,19 +105,19 @@ export function useConnection(source: { connect(): () => void }): void {
 
 Run impure work and updates from event handlers, subscriptions or effects where appropriate. Derive values during render when they can be computed directly. Catch child rendering failures around the render transaction or host operation; constructing JSX inside `try`/`catch` does not catch a later child render.
 
-## Core-specific coverage
+## @bedrock-core coverage {/* #core-specific-coverage */}
 
 These decisions account for the remaining checks in the [upstream recommended rules](https://react.dev/reference/eslint-plugin-react-hooks):
 
-| Excluded rule | Core contract |
+| Excluded rule | @bedrock-core contract |
 | --- | --- |
-| `refs` | Core supports render-time ref reads and latest-value writes |
-| `config` | Core uses its own compiler configuration |
-| `gating` | React Compiler gating does not control Core execution |
-| `incompatible-library` | React's memoization compatibility list does not govern Core |
-| `preserve-manual-memoization` | Core has no `useMemo`, `useCallback` or React memo pass |
-| `unsupported-syntax` | React Compiler syntax restrictions do not describe Core's compiler |
-| `use-memo` | Core does not export `useMemo` |
+| `refs` | @bedrock-core supports render-time ref reads and latest-value writes |
+| `config` | @bedrock-core uses its own compiler configuration |
+| `gating` | React Compiler gating does not control @bedrock-core execution |
+| `incompatible-library` | React's memoization compatibility list does not govern @bedrock-core |
+| `preserve-manual-memoization` | @bedrock-core has no `useMemo`, `useCallback` or React memo pass |
+| `unsupported-syntax` | React Compiler syntax restrictions do not describe @bedrock-core's compiler |
+| `use-memo` | @bedrock-core does not export `useMemo` |
 
 For a framework invariant that the analyzer cannot prove, suppress only the relevant statement and explain why the rule's contract is still satisfied. Avoid file-wide suppressions.
 

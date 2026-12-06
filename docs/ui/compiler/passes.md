@@ -17,7 +17,7 @@ A **face** is a node's look with its static props. A **socket** is a node with a
 
 The face document draws every socket as its inert face — the button with no mappings, the label with its reference string, the slot as an empty cell frame, the field as its payload-free twin — so the document is complete and drawable with no host behind it at all. That is what the static validator checks.
 
-The host then takes each socket, in document order, and either **wraps** its face (a gate reading a carried `visible`; a one-child `stack_panel` carrying an entry index) or **replaces** it (a cell over a container slot, a text carrier in place of a static label, a native field placed by its row). Nothing outside the sockets is touched.
+The host then takes each socket, in document order, and either **wraps** its face (a gate reading a carried `visible`; a one-child `stack_panel` carrying an entry index) or **replaces** it (a cell over a container slot, a text carrier in place of a static label, a native field placed by its row).
 
 Two reasons the split is not cosmetic:
 
@@ -29,6 +29,24 @@ A face document cannot leave a named hole for another file to fill: a `$variable
 ## The rect guard
 
 After the host emits, every control's `size`, `offset`, `anchor_from` and `anchor_to` are diffed against the face document. Any difference is a build error naming the control and the host: the placement is the layout's, signed off before any host touched the screen. The guard runs inside every compile, so the tests and a project build both hit it.
+
+## Animations
+
+Form and container compilation call `compileClientBehavior()` after the host fills its sockets. The pass routes client press actions to their compiler and attaches their native button mappings. The animation compiler resolves clip commands and tracks against the same screen document before the final layout optimizations.
+
+The implementation lives in `packages/ui-compiler/src/animation/`.
+
+| File | Responsibility |
+| --- | --- |
+| `compile.ts` | Resolves clip bindings and coordinates playback |
+| `attachments.ts` | Groups prop tracks and playback commands by clip and records native input names |
+| `timeline.ts` | Validates endpoints, flattens sequences, and samples static poses |
+| `tracks.ts` | Emits native animation stages and their playback, reset, and loop references |
+| `targets.ts` | Mounts animated or sampled visuals inside their solved layout boxes |
+| `signals.ts` | Reads modal toggle, slider, and resident route state |
+| `flipbook.ts` | Validates sprite-sheet settings, samples frames, and emits native `flip_book` stages |
+
+Toggle and route playback mount a fresh visual when their source activates. Slider scrubbing emits a static pose for each step. Both mechanisms require a visual that the compiler can copy without duplicating an input or its host bindings. [Animate compiled screens](../guides/animations.md)
 
 ## The three layers
 

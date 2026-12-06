@@ -20,10 +20,10 @@ Every handler in the library takes **one event object**, never a positional argu
 | `SlotEvent` | `player`, `host`, `container`, `stack` | `Slot.onInsert` / `onRemove` |
 | `SubmitEvent` | `player`, `values` | `Form.onSubmit` |
 
-`player` is always the player the event is about: the viewer on a form, and on a container screen the player who moved the item. `host` is the entity or block that owns the screen, so it is present exactly on screens a host owns — always on a container screen, never on a form. `container` travels with `host`: it is that screen's own cells as the engine's own [`Container`](https://learn.microsoft.com/minecraft/creator/scriptapi/minecraft/server/container), addressed by index or by name, so a handler written inside the component reaches them without importing the screen object — see [Reaching the cells](./container-screens.md#reaching-the-cells). What a handler receives can gain a field without breaking a single call site, which is why it is an object rather than arguments.
+`player` is the viewer of a form or the player who acted on a container screen. On a container screen, `host` identifies the entity, block, or virtual screen's player. `container` exposes the screen's authored cells by name or index. [Reaching the cells](./container-screens.md#reaching-the-cells)
 
 ## Next steps
 
 - [`Button`](../components/Button.md) — `onPress` and the press event
 - [`Form`](../components/Form.md) — `onSubmit` and `onCancel`
-- [Container screens](./container-screens.md) — where `host` comes from
+- [Container screen handlers](./container-screens.md#state-and-handlers) — event owners and state

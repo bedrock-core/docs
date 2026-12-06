@@ -45,7 +45,7 @@ const balance = await getBalance(player.id);
 const kind = currency.get();
 ```
 
-Builder resolves the provider's exported manifest into native pack requirements and Core availability. Public imports become clients; the implementation runs in the provider pack. Optional integrations use the same objects in `optionalDependencies`.
+Builder resolves the provider's exported manifest into native pack requirements and @bedrock-core availability. Public imports become clients; the implementation runs in the provider pack. Optional integrations use the same objects in `optionalDependencies`.
 
 ## Publish an API
 

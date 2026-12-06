@@ -7,7 +7,7 @@ description: "Publish named immutable snapshots and retain remote data only thro
 
 `sync.replication` publishes named snapshots. Publications broadcast complete replacements and withdrawals; only explicit watches retain a foreign value. A watch opened after publication requests the current snapshot.
 
-Use this for datasets published occasionally and read by selected consumers. [State](./state.md) mirrors owner-written keys on every node. Core builds its [library registries](/docs/server/api/library-registries) on Replication and owns the schemas and provider-selection policy.
+Use this for datasets published occasionally and read by selected consumers. [State](./state.md) mirrors owner-written keys on every node. @bedrock-core builds its [library registries](/docs/server/api/library-registries) on Replication and owns the schemas and provider-selection policy.
 
 ## Import
 

@@ -6,9 +6,7 @@ description: "Request the UI to be closed."
 
 Request the UI to be closed.
 
-:::note Closing, not switching
-`exit()` closes the UI back to the game. You do **not** need it to hand off to another screen or app — calling [`render()`](../guides/state.md#one-ui-slot-per-player) (or an app's `open`) while a UI is up swaps the new app into the running session by itself.
-:::
+To move between registered screens, use [`@bedrock-core/navigation`](/docs/navigation/navigate). Call `navigate(key, player)` to open a screen and `back(player)` to return to the previous one. If you only need to replace the current screen, call [`render(Screen, player)`](../guides/state.md#one-ui-slot-per-player) directly.
 
 ## Import
 
@@ -28,7 +26,7 @@ None
 
 ### Returns
 
-`() => void` — A function that closes the UI when called.
+On an action form, call the returned handle to close the UI. On a container, pass the handle directly to `Button.onPress` so the compiler emits a native close button. A modal uses `<Form.Button type={'exit'}>`.
 
 ## Usage
 
@@ -37,7 +35,7 @@ function CloseButton() {
   const exit = useExit();
 
   return (
-    <Button onPress={() => exit()}>
+    <Button onPress={exit}>
       <Text>{'Close UI'}</Text>
     </Button>
   );
@@ -46,7 +44,7 @@ function CloseButton() {
 
 ## Examples
 
-### Conditional close
+### Conditional close on an action form
 
 ```tsx
 function ConditionalClose() {
@@ -76,7 +74,7 @@ function ConditionalClose() {
 }
 ```
 
-### Conditional exit in an effect
+### Close an action form from an effect
 
 Use `useExit` inside an effect to react to a state change and close the UI automatically when a condition becomes true.
 

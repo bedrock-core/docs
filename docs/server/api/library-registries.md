@@ -50,7 +50,7 @@ defineRegistry<T>(definition: RegistryDefinition<T>, options?: RegistryOptions<N
 | `retainOnDeparture` | `boolean` | `false` | Retains departed provider records as stale data |
 | `select` | `(candidates: readonly RegistryEntry<T>[]) => RegistryEntry<T> \| undefined` | First ordered candidate | Chooses a record when providers publish the same entry identity |
 
-Registry identity is namespaced. Entry identity belongs to the dataset: a Core addon can publish a record for `minecraft:stone` while retaining its own addon identity.
+Registry identity is namespaced. Entry identity belongs to the dataset: an @bedrock-core addon can publish a record for `minecraft:stone` while retaining its own addon identity.
 
 ## Returns
 

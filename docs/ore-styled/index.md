@@ -39,7 +39,7 @@ import { Button, Card, Checkbox, Divider, Dropdown, Form, Header, Input, MenuRow
 - [**`<Trail>`**](./Trail.md) — the breadcrumb trail on its own, with live segments that take no room when empty
 - [**`<MenuRow>`**](./MenuRow.md) — a browse-list row: thumbnail, title, subtitle, trailing chevron
 - [**`<Tabs>`**](./Tabs.md) — panes switched on the client, each header a label on the theme's faces
-- **`FRAME`, `PADDING`, `PADDING_BOTTOM`, `HEADER_HEIGHT`, `HEADER_GAP`, `BODY`** — the canvas every bedrock-core screen is baked at and the card inside it, so two packs that meet in one frame agree on its geometry without asking each other
+- **`FRAME`, `PADDING`, `PADDING_BOTTOM`, `HEADER_HEIGHT`, `HEADER_GAP`, `BODY`** — the canvas every @bedrock-core screen is baked at and the card inside it, so two packs that meet in one frame agree on its geometry without asking each other
 
 ## Booleans
 

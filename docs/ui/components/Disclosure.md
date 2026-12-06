@@ -32,6 +32,8 @@ import { Disclosure } from '@bedrock-core/ui';
 | `headerClosed` | `JSX.Element` | `header` | What it draws while they hide |
 | `headerHeight` | `number` | `20` | Height of the header box in texels |
 | `defaultOpen` | `boolean` | `true` | Whether the rows show when the screen opens |
+| `animationId` | `string` | — | Names the header press and open state for [animation bindings](../guides/animations.md#bind-playback) |
+| `onPress` | `ClientAction` | — | Runs a client action when the header is pressed, alongside folding or unfolding the rows |
 
 Inherits [control props](./control-props.md). The flow props — `flexDirection`, `gap`, `justifyContent`, `alignItems`, `alignContent`, `wrap` — apply to the **rows**, since that is what an author writing `gap` on a disclosure means; everything else sizes and places the fold itself.
 

@@ -111,7 +111,7 @@ const config: Config = {
       respectPrefersColorScheme: true,
     },
     navbar: {
-      title: '@bedrock-core/',
+      title: '@bedrock-core',
       logo: {
         alt: '@bedrock-core logo',
         src: 'img/logo/icon.png',

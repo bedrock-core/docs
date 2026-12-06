@@ -1,10 +1,10 @@
 ---
 sidebar_position: 7
-description: "Connect the static route tree to Core discovery, host entry points and cross-addon transport."
+description: "Connect the static route tree to @bedrock-core discovery, host entry points and cross-addon transport."
 ---
-# Core integration
+# @bedrock-core integration
 
-`createCoreNavigationAdapter(core)` connects the normal static route tree to Core discovery and cross-addon transport.
+`createCoreNavigationAdapter(core)` connects the normal static route tree to @bedrock-core discovery and cross-addon transport.
 
 ## Import
 
@@ -14,7 +14,7 @@ import { createCoreNavigationAdapter, navigation, registerNavigation } from '@be
 
 ## Root integration
 
-Create the adapter after registering the Core runtime. Import generated UI registrations once during startup.
+Create the adapter after registering the @bedrock-core runtime. Import generated UI registrations once during startup.
 
 ```tsx
 const adapter = createCoreNavigationAdapter(core);
@@ -30,7 +30,7 @@ const Navigation = createStaticNavigation(RootStack, { adapter });
 
 Local pages and published aliases use the same Link, hooks and player-scoped refs. For example, `navigation.navigate('Settings')` opens the alias; `navigation.navigate('Published', { screen: key, params })` opens a discovered key. Published transitions run on the server.
 
-The adapter exposes read-only `screens.all(owner?)`, `screens.get(key)` and `screens.find(owner, name)`. Repeated adapter creation for one Core runtime shares the connection. Without the adapter, aliases resolve this bundle's compiled entries.
+The adapter exposes read-only `screens.all(owner?)`, `screens.get(key)` and `screens.find(owner, name)`. Repeated adapter creation for one @bedrock-core runtime shares the connection. Without the adapter, aliases resolve this bundle's compiled entries.
 
 ## Host registration
 
@@ -142,4 +142,4 @@ Generated Guides use the same static root and restore their logical route histor
 
 An independent host can install `setNavigator(resolver)` from `@bedrock-core/navigation/runtime`. The resolver receives `(key, player, options)` and returns `true`, `false` or a promise of those values. Acceptance records the destination; rejection restores the previous state. Delegate ordinary compiled screens to `openScreen(key, player, options)` from the same entry point. `setNavigator(undefined)` restores the local resolver.
 
-Core installs its own resolver. The advanced `'handed-off'` result is for a resolver that has already transferred the full snapshot and released the source session, so the source runtime must not record the destination locally. Most registered host openers should use the boolean/void acceptance contract above.
+@bedrock-core installs its own resolver. The advanced `'handed-off'` result is for a resolver that has already transferred the full snapshot and released the source session, so the source runtime must not record the destination locally. Most registered host openers should use the boolean/void acceptance contract above.

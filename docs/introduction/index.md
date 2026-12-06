@@ -21,7 +21,7 @@ Runtime libraries ship in your behavior pack's JavaScript. Bundle their package 
 | [`sync`](/docs/sync) | Script-event transport, discovery, RPC, events, state and watched snapshots | **No special generation**; Builder is optional |
 | [`server`, `server-runtime`](/docs/server) | Addon registration, services, registries and API lifecycle | **Builder is optional** for registration and services; provide resolved manifest metadata yourself, or let Builder resolve defaults, inheritance and dependencies |
 | [`i18n`](/docs/i18n) | Typed translation lookup, interpolation, plurals and client translation keys | **Builder is optional** for runtime lookup; authored locale objects need an explicit namespace outside Builder. Client translation keys need matching `.lang` files, which Builder generates along with library and vanilla declarations |
-| [Publishing an addon API](/docs/server/guides/public-api#export-the-providers-api) | The provider's implementation, writable state and published methods | **Builder generation required** for your authored public API contract and portable API package; register the generated implementation with Core |
+| [Publishing an addon API](/docs/server/guides/public-api#export-the-providers-api) | The provider's implementation, writable state and published methods | **Builder generation required** for your authored public API contract and portable API package; register the generated implementation with @bedrock-core |
 | [Consuming a published addon API](/docs/server/guides/public-api#import-with-another-bundler) | Ready client bindings that call the owning addon | **Builder is optional**; bundle the published package and its dependencies. Another bundler must retain the provider's native pack requirement and required Minecraft module entries |
 | [`ui`](/docs/ui), [`ui-runtime`](/docs/ui), [`navigation`](/docs/navigation), [`ore-styled`](/docs/ore-styled) | Components, hooks, state, input handling and navigation for compiled screens | **Screen compilation required**; Builder links assets and runtime registration. A custom pipeline can use the [compiler API](/docs/ui/compiler/api) and must supply those assets and registrations |
 | [`config/server`](/docs/config/settings) | Setting definitions, scopes, storage and typed accessors, without editor screens | **No UI generation required**; install its declaration on a registered Runtime. Builder is optional |
@@ -54,5 +54,6 @@ Minecraft runs each scripted behavior pack in its own JavaScript realm. Packs ca
 ## Next steps
 
 - [Projects, packs and addons](./projects.md) — understand how the pieces fit together
+- [Cooperative addons](./cooperative-addons.md) — build for shared worlds and integrations
 - [Create a project](/docs/cli) — choose a starter and run its first build
 - [Build a pack](/docs/builder/guides/quick-start) — add Builder to an existing folder

@@ -15,7 +15,7 @@ import { Dropdown } from '@bedrock-core/ore-styled';
 
 ## Usage
 
-Inside [`<Form>`](/docs/ui/components/Form), the selected index arrives on submit under `name`. Inside [`<Experimental_OreUI>`](/docs/ui/components/Experimental_OreUI), `onChange` receives the selected option value.
+Inside [`<Form>`](/docs/ui/components/Form), the selected index arrives on submit under `name`.
 
 ```tsx
 <Form onSubmit={({ values }) => console.warn(values.difficulty)}>
@@ -32,14 +32,14 @@ Inside [`<Form>`](/docs/ui/components/Form), the selected index arrives on submi
 It is [`Dropdown`](/docs/ui/components/Dropdown) with the [theme](./theme.md)'s closed-box, popup and option-row textures applied, plus a caption above the box. The ore layer owns the option children: it maps each entry of `options` to a `Option` whose value and label are both that string, which is why `children` is not accepted here.
 
 :::caution Modal results use indexes
-Like the primitive, the submitted value is the selected option's **index** (a `number`), not the string — that is the native modal dropdown's behavior. Read it back as `options[values[name]]`. On an Ore screen, `onChange` receives the option string instead.
+Like the primitive, the submitted value is the selected option's **index** (a `number`), not the string — that is the native modal dropdown's behavior. Read it back as `options[values[name]]`.
 :::
 
 ## Props
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `name` | `string` | ? | Required result key inside `Form`; optional on an Ore screen |
+| `name`<Req /> | `string` | — | Result key in the submitted values |
 | `options`<Req /> | `string[]` | — | The selectable options; each becomes a `Option` with its value and label set to the string |
 | `label` | `string` | — | Caption rendered above the closed box |
 | `defaultValue` | `string` | the first option | Initial selection, matched against one of `options` |
@@ -69,10 +69,10 @@ const MODES = ['Peaceful', 'Easy', 'Normal', 'Hard'];
 
 ## Notes
 
-A modal reports its values together on submit. An Ore screen supports controlled `value` and live `onChange`; see the [experimental host guide](/docs/ui/guides/experimental-ore).
+A modal reports its values together on submit.
 
 For the same selection model drawn inline, with no popup, use [`Select`](/docs/ui/components/Select) — or [`Radio`](./Radio.md) and [`ToggleButtons`](./ToggleButtons.md) for its themed forms.
 
 ## Limits
 
-Supported inside `Form` and `Experimental_OreUI`. Action forms and container screens refuse this field at build time.
+Supported inside `Form`. Action forms and container screens refuse this field at build time.

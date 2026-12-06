@@ -66,7 +66,7 @@ Server-side lookup needs no compilation. Client-facing `key()` and `raw()` calls
 - **Typed everything.** Key paths, required interpolation variables and plural forms all come from the bundle's inferred type — an unknown path or a missing argument is a compile error, not a blank string in game.
 - **Plurals without `Intl`.** A built-in CLDR rule table picks `_one` / `_few` / `_other` per locale, since Bedrock's script engine has no `Intl.PluralRules`.
 - **One `DisplayText` channel.** [`Text`](/docs/ui/components/Text) children, [`Header`](/docs/ore-styled/Header) and [`MenuRow`](/docs/ore-styled/MenuRow) labels, and registry display fields all accept the same `string | RawMessage` union, resolved lazily by whichever resolver is active.
-- **Cross-addon sharing.** Core publishes an available default bundle independently of optional readers. Install `registerTranslations()` to read compatible foreign bundles and create shared resolvers; publisher-only updates use `publishTranslations` — see [Cross-addon sharing](./api.md#cross-addon-sharing).
+- **Cross-addon sharing.** @bedrock-core publishes an available default bundle independently of optional readers. Install `registerTranslations()` to read compatible foreign bundles and create shared resolvers; publisher-only updates use `publishTranslations` — see [Cross-addon sharing](./api.md#cross-addon-sharing).
 
 ## Next steps
 
